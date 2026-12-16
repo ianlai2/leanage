@@ -26,7 +26,7 @@
    {"id":"dense_slots","expr":"slots_per_min == 2","kind":"assumption","source":"creator claim setup"},
    {"id":"base","expr":"base_rpm == cpm * 0.6 * 0.55 and cpm > 0","kind":"definition"}],
   "conclusion":"rpm >= 2 * base_rpm"},
- {"id":"rpm_formula_monotonic",
+ {"id":"rpm_formula_monotonic","claim_type":"conditional_math",
   "statement":"RPM estimate increases with CPM (all else fixed, positive factors)",
   "variables":{"cpm1":"Real","cpm2":"Real","apv":"Real","geo":"Real"},
   "premises":[

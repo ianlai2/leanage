@@ -4,8 +4,14 @@ Translator/encoder + math-proof checker for content claims and processes.
 
 ## Layers
 1. **Encoder** (`encode`): structured claim JSON -> Lean 4 source.
-   Empirical premises become named `axiom`s with sources — a theorem is
-   only as strong as its axioms, and they are never hidden.
+   Empirical premises are theorem hypotheses, never `axiom`s — Lean
+   proves premises -> conclusion only. `#print axioms` after each
+   theorem exposes any hidden axiom/sorry.
+1b. **Premise audit** (`../ANTI-THEATER.md`): ablation finds the
+   load-bearing premises; each is graded on provenance completeness,
+   freshness, confidence, false precision. Logic verdict and empirical
+   verdict are separate; `decision_ready` needs both. Weak-premise
+   claims are CONDITIONAL ONLY however clean the proof.
 2. **Checker** (`check`): Z3 SMT entailment (premises |= conclusion) with
    concrete countermodels when a claim does not follow; natural-deduction
    proof-step checking (modus ponens, and/or rules, arithmetic steps).
@@ -26,8 +32,12 @@ Translator/encoder + math-proof checker for content claims and processes.
   "proof": [{"id":"s1","expr":"...","rule":"modus_ponens","from":["a","b"]}]
 }]}
 ```
-Premise kinds: `definition` (free), `evidence` (sourced empirical),
-`assumption` (unsourced — flagged in every verdict).
+Premise kinds: `definition` (equality/iff only — inequalities tagged
+definition grade F), `evidence`/`measurement`/`estimate`/`policy`
+(need source+locator, observed_at, scope, method, confidence;
+estimates need uncertainty/intervals), `assumption` (load-bearing
+assumption = CONDITIONAL ONLY). `claim_type: conditional_math` marks
+pure math with explicit hypotheses.
 
 ## Run
     python3 proof_verifier.py check examples/reel_claims.json
@@ -44,10 +54,11 @@ with the countermodel in comments — never as proved theorems.
 
 ## What proof can and cannot do here
 It proves conclusions *from premises* and refutes non-sequiturs with
-countermodels. It cannot make an empirical premise true — that is what
-the evidence/assumption tagging and source research are for. A claim
-verdict is therefore always: PROVED-from-premises / NOT-ENTAILED
-(countermodel) / premises contradictory, plus the assumption list.
+countermodels. It cannot make an empirical premise true — so it refuses
+to call weak premises strong: every verdict carries logic_status,
+empirical_status, decision_ready, and the per-premise audit. Accuracy
+is measured against outcomes with calibration.py (Brier, interval
+coverage, false-pass rate), not asserted from proof count.
 
 ## The loop (mandatory process)
 prove math -> hunt bugs -> fix bugs -> reprove -> gate.

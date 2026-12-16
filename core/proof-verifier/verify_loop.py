@@ -56,6 +56,11 @@ def stage_prove():
         if not expect_sorry and "sorry" in out:
             bugs.append(f"unexpected sorry in {name}")
         notes.append(f"lean {name}: {'ok' if ok else 'FAIL'}")
+    # anti-theater: generated Lean must contain zero axiom declarations
+    reel_lean = open(f"{REPO}/core/proof-verifier/examples/reel_claims.lean").read()
+    if "\naxiom " in reel_lean or reel_lean.startswith("axiom "):
+        bugs.append("axiom declaration in generated Lean (anti-theater violation)")
+    notes.append("generated Lean axiom-free: " + ("ok" if "\naxiom " not in reel_lean else "FAIL"))
     # scanner arithmetic verification
     r = subprocess.run([sys.executable, "verify.py"], cwd=f"{REPO}/instances/content-validity/format-arbitrage-scanner",
                        capture_output=True, text=True, timeout=300)
@@ -70,7 +75,9 @@ def stage_hunt():
         ("workflow tests (incl. tamper control)", [sys.executable, "test_workflow.py"],
          f"{REPO}/core/proof-verifier"),
         ("encoder conformance (119 random exprs)", [sys.executable, "test_encoder_conformance.py"],
-         f"{REPO}/core/proof-verifier")]:
+         f"{REPO}/core/proof-verifier"),
+        ("anti-theater controls (premise audit, no axioms, calibration)",
+         [sys.executable, "test_anti_theater.py"], f"{REPO}/core/proof-verifier")]:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=600)
         if r.returncode != 0:
             bugs.append(f"bug hunt failed: {name}")

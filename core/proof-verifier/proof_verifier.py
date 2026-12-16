@@ -3,11 +3,16 @@
 Math-proof-based claim & process verifier.
 
 Three layers:
-1. ENCODER: structured claim/process JSON -> Lean 4 source (theorems,
-   definitions, explicit axioms for evidence, proof obligations).
-   Evidence is NEVER silently assumed: every empirical premise becomes a
-   named `axiom` in Lean and a tagged assumption here, so a "proof" shows
-   exactly what it rests on.
+1. ENCODER: structured claim/process JSON -> Lean 4 source (conditional
+   theorems, proof obligations). Empirical premises are NEVER axioms:
+   they enter Lean only as theorem hypotheses, so the kernel proves
+   "premises -> conclusion" and nothing about the premises themselves.
+   `#print axioms` is emitted so any hidden axiom/sorry is visible.
+1b. PREMISE AUDIT (anti-theater): logic verdict and empirical verdict are
+   separate. Load-bearing premises (ablation-tested) are graded on
+   provenance completeness, freshness, confidence, and false precision;
+   a claim resting on an assumption or incomplete evidence is
+   CONDITIONAL ONLY, never decision-ready. See ../ANTI-THEATER.md.
 2. CHECKER (runs now, no Lean toolchain needed):
    - Entailment: premises |= conclusion via Z3 (SMT). If invalid, returns
      a concrete countermodel.
@@ -26,7 +31,7 @@ Usage:
   python3 proof_verifier.py encode examples/reel_claims.json --out out.lean
   python3 proof_verifier.py process examples/audit_process.json
 """
-import argparse, ast, json, os, sys
+import argparse, ast, datetime, json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pylibs"))
 import z3
 
@@ -68,30 +73,171 @@ class Encoder:
             return self._node(n.args[0]) == self._node(n.args[1])
         raise ValueError(f"unsupported expression: {ast.dump(n)}")
 
+# ---------- premise audit (anti-theater) ----------
+# Lean/Z3 prove entailment, not empirical truth. The audit prices the
+# premises a conclusion actually rests on, so proof strength can never
+# launder weak evidence into a strong-sounding verdict.
+EVIDENCE_REQUIRED = ("source", "observed_at", "scope", "method")
+FORMALIZATION_REQUIRED = ("scope", "time_window", "back_translation")
+
+def _entails(enc, premise_exprs, conclusion_expr):
+    """Returns (status, countermodel): status in proved|not_entailed|unknown|contradictory."""
+    s = z3.Solver()
+    for e in premise_exprs:
+        s.add(enc.enc(e))
+    if s.check() == z3.unsat:
+        return "contradictory", None
+    s.add(z3.Not(enc.enc(conclusion_expr)))
+    res = s.check()
+    if res == z3.unsat:
+        return "proved", None
+    if res == z3.sat:
+        m = s.model()
+        return "not_entailed", {str(d): str(m[d]) for d in m.decls()}
+    return "unknown", None
+
+def _is_definition_expr(expr):
+    """A definition may only stipulate equality/iff. Inequalities,
+    implications, or bounds smuggle an empirical claim in for free."""
+    def ok(n):
+        if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.And):
+            return all(ok(v) for v in n.values)
+        if isinstance(n, ast.Compare):
+            return all(isinstance(op, ast.Eq) for op in n.ops)
+        if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "iff":
+            return True
+        return False
+    try:
+        return ok(ast.parse(expr, mode="eval").body)
+    except SyntaxError:
+        return False
+
+def _point_estimate(expr):
+    """Equality pinning a variable to a numeric constant: false precision
+    unless the premise carries an uncertainty/interval."""
+    n = ast.parse(expr, mode="eval").body
+    if isinstance(n, ast.Compare) and len(n.ops) == 1 and isinstance(n.ops[0], ast.Eq):
+        sides = [n.left, n.comparators[0]]
+        has_var = any(isinstance(s, ast.Name) for s in sides)
+        has_num = any(isinstance(s, ast.Constant) and isinstance(s.value, (int, float))
+                      for s in sides)
+        return has_var and has_num
+    return False
+
+def _grade_premise(p, claim):
+    """Grade one premise A (sound) .. F (carries unverified empirical risk)."""
+    kind = p.get("kind", "assumption")
+    issues = []
+    if kind == "definition":
+        if not _is_definition_expr(p["expr"]):
+            issues.append("definition_smuggling: non-equality premise tagged definition")
+            return "F", issues
+        return "A", issues
+    if kind == "assumption":
+        return "F", ["assumption: no evidence supplied"]
+    if kind in ("evidence", "measurement", "estimate", "policy"):
+        for f in EVIDENCE_REQUIRED:
+            if not p.get(f):
+                issues.append(f"missing {f}")
+        if not (p.get("source_url") or p.get("source_id")):
+            issues.append("missing source locator (source_url/source_id)")
+        conf = p.get("confidence")
+        if not isinstance(conf, (int, float)) or not 0 <= conf <= 1:
+            issues.append("missing/invalid confidence (0..1)")
+        elif conf < claim.get("min_confidence", 0.8):
+            issues.append(f"confidence {conf} below gate {claim.get('min_confidence', 0.8)}")
+        exp = p.get("expires_at")
+        if exp:
+            try:
+                if datetime.date.fromisoformat(str(exp)) < datetime.date.today():
+                    issues.append(f"evidence expired {exp}")
+            except ValueError:
+                issues.append("expires_at not ISO date")
+        if kind == "estimate" and _point_estimate(p["expr"]) and not p.get("uncertainty"):
+            issues.append("false_precision: point estimate without uncertainty/interval")
+        if not issues:
+            return "A", issues
+        return ("C" if len(issues) <= 2 else "D"), issues
+    return "F", [f"unknown premise kind {kind!r}"]
+
+def audit_premises(claim, logic_status):
+    """Ablation-test which premises are load-bearing, grade them, and
+    decide whether the claim is empirically decision-ready. A redundant
+    weak premise does not downgrade; a load-bearing one always does."""
+    enc = Encoder(claim.get("variables", {}))
+    premises = claim.get("premises", [])
+    rows = []
+    for i, p in enumerate(premises):
+        grade, issues = _grade_premise(p, claim)
+        load_bearing = None
+        if logic_status == "proved":
+            rest = [q["expr"] for j, q in enumerate(premises) if j != i]
+            load_bearing = _entails(enc, rest, claim["conclusion"])[0] != "proved"
+        rows.append({"id": p.get("id", f"p{i}"), "kind": p.get("kind", "assumption"),
+                     "grade": grade, "issues": issues, "load_bearing": load_bearing})
+    lb = [r for r in rows if r["load_bearing"]]
+    formal = claim.get("formalization", {})
+    formal_issues = [f"formalization missing {f}" for f in FORMALIZATION_REQUIRED
+                     if not formal.get(f)]
+    if not claim.get("statement"):
+        formal_issues.append("missing natural-language statement")
+    empirical_lb = [r for r in lb if r["kind"] != "definition"]
+    if logic_status == "proved" and claim.get("claim_type") == "conditional_math":
+        # Hypotheses are part of the theorem statement, not empirical claims.
+        # Guard: relabeling evidence as "conditional math" does not pass.
+        if any(r["kind"] in ("evidence", "measurement", "estimate", "policy") for r in lb):
+            status, ready = "MISLABELED_CONDITIONAL (evidence premise in conditional_math claim)", False
+        elif any(r["grade"] == "F" and r["kind"] == "definition" for r in lb):
+            status, ready = "ASSUMPTION_DEPENDENT", False
+        else:
+            status, ready = "NOT_APPLICABLE (conditional math; hypotheses explicit)", True
+        return {"premises": rows, "load_bearing": [r["id"] for r in lb],
+                "redundant": [r["id"] for r in rows if r["load_bearing"] is False],
+                "weakest_load_bearing_grade": max((r["grade"] for r in lb), default=None),
+                "formalization_issues": [], "empirical_status": status,
+                "decision_ready": ready}
+    if logic_status != "proved":
+        status, ready = "NOT_APPLICABLE (logic did not prove)", False
+    elif any(r["grade"] == "F" for r in lb):
+        status, ready = "ASSUMPTION_DEPENDENT", False
+    elif any(r["grade"] != "A" for r in lb):
+        status, ready = "INCOMPLETE_EVIDENCE", False
+    elif empirical_lb and formal_issues:
+        status, ready = "FORMALIZATION_UNAUDITED", False
+    elif not empirical_lb:
+        status, ready = "NOT_APPLICABLE (pure definition/conditional math)", True
+    else:
+        status, ready = "SUPPORTED", True
+    return {"premises": rows,
+            "load_bearing": [r["id"] for r in lb],
+            "redundant": [r["id"] for r in rows if r["load_bearing"] is False],
+            "weakest_load_bearing_grade": max((r["grade"] for r in lb), default=None),
+            "formalization_issues": formal_issues if empirical_lb else [],
+            "empirical_status": status,
+            "decision_ready": ready}
+
 # ---------- entailment + countermodel ----------
 def check_claim(claim):
     enc = Encoder(claim.get("variables", {}))
-    premises = claim.get("premises", [])          # [{expr, kind: definition|evidence|assumption, source}]
-    s = z3.Solver()
-    for p in premises:
-        s.add(enc.enc(p["expr"]))
-    concl = enc.enc(claim["conclusion"])
-    s.push(); s.add(z3.Not(concl))
-    res = s.check()
-    out = {"id": claim["id"], "statement": claim.get("statement",""),
+    premises = claim.get("premises", [])          # [{expr, kind, source, ...}]
+    status, countermodel = _entails(enc, [p["expr"] for p in premises],
+                                     claim["conclusion"])
+    audit = audit_premises(claim, status)
+    verdict = {"proved": "PROVED (from stated premises)",
+               "not_entailed": "NOT ENTAILED — countermodel exists",
+               "unknown": "UNKNOWN (solver timeout/undecided)",
+               "contradictory": "PREMISES CONTRADICTORY — proof vacuous"}[status]
+    if status == "proved" and not audit["decision_ready"]:
+        verdict += f"; empirical: {audit['empirical_status']} — CONDITIONAL ONLY"
+    out = {"id": claim["id"], "statement": claim.get("statement", ""),
+           "verdict": verdict,
+           "logic_status": status,
+           "empirical_status": audit["empirical_status"],
+           "decision_ready": audit["decision_ready"],
+           "premise_audit": audit,
            "assumptions": [p for p in premises if p.get("kind") != "definition"]}
-    if res == z3.unsat:
-        out["verdict"] = "PROVED (from stated premises)"
-    elif res == z3.sat:
-        m = s.model()
-        out["verdict"] = "NOT ENTAILED — countermodel exists"
-        out["countermodel"] = {str(d): str(m[d]) for d in m.decls()}
-    else:
-        out["verdict"] = "UNKNOWN (solver timeout/undecided)"
-    s.pop()
-    # premise consistency: contradictory premises prove anything (ex falso)
-    if s.check() == z3.unsat:
-        out["verdict"] = "PREMISES CONTRADICTORY — proof vacuous"
+    if countermodel is not None:
+        out["countermodel"] = countermodel
     return out
 
 # ---------- proof-step checker ----------
@@ -109,7 +255,10 @@ def check_proof(claim):
         ok, why = False, ""
         try:
             if rule in ("premise", "evidence"):
-                ok, why = True, "assumed (" + step.get("source","no source") + ")"
+                if rule == "evidence" and not step.get("source"):
+                    ok, why = False, "evidence step without source — rejected (anti-theater)"
+                else:
+                    ok, why = True, "assumed (" + step.get("source", "hypothesis") + ")"
             elif rule == "modus_ponens" and len(frm) == 2:
                 s = z3.Solver(); s.add(enc.enc(known[frm[0]]), enc.enc(known[frm[1]]),
                                         z3.Not(enc.enc(expr)))
@@ -194,20 +343,30 @@ def to_lean_expr(expr):
         raise ValueError(f"unsupported: {ast.dump(n)}")
     return node(ast.parse(expr, mode="eval").body)
 def encode_lean(doc):
-    lines = ["-- Generated by proof_verifier.py — evidence premises are explicit axioms.",
-             "-- A theorem here is only as strong as its axioms. Check: lake env lean this_file.lean",
+    lines = ["-- Generated by proof_verifier.py — premises are hypotheses, NEVER axioms.",
+             "-- Lean proves premises -> conclusion only; empirical truth lives in the premise audit.",
+             "-- #print axioms after each theorem exposes any hidden axiom/sorry.",
              "import Mathlib.Tactic.Linarith", "import Mathlib.Tactic.NormNum", "import Mathlib.Basic.Real.Basic", "import Mathlib.Tactic.Tauto", "import Mathlib.Tactic.GCongr", "set_option linter.unreachableTactic false",
              "set_option linter.unusedTactic false", ""]
     for claim in doc.get("claims", []):
-        verdict = check_claim(claim)["verdict"]
+        result = check_claim(claim)
+        verdict = result["verdict"]
         lines.append(f"-- Claim: {claim['id']}: {str(claim.get('statement','')).replace(chr(10),' ')}")
         lines.append(f"-- Z3 verdict: {verdict}")
+        lines.append(f"-- Empirical status: {result['empirical_status']}"
+                     f" | decision_ready={result['decision_ready']}"
+                     f" | load-bearing: {result['premise_audit']['load_bearing']}")
         vs = claim.get("variables", {})
         binders = " ".join(f"({v} : {LEAN_TYPE[t]})" for v, t in vs.items())
+        audit_rows = {r["id"]: r for r in result["premise_audit"]["premises"]}
         for prem in claim.get("premises", []):
-            if prem.get("kind") in ("evidence", "assumption"):
-                lines.append(f"-- {prem['kind']} ({str(prem.get('source','unsourced')).replace(chr(10),' ')}): {prem['expr']}")
-                lines.append(f"axiom {claim['id']}_{prem['id']} {binders} : {to_lean_expr(prem['expr'])}")
+            if prem.get("kind") != "definition":
+                row = audit_rows.get(prem.get("id"), {})
+                lines.append(f"-- premise {prem.get('id')} [{prem.get('kind')}, grade {row.get('grade')},"
+                             f" load_bearing={row.get('load_bearing')}]"
+                             f" ({str(prem.get('source','unsourced')).replace(chr(10),' ')}): {prem['expr']}")
+                for issue in row.get("issues", []):
+                    lines.append(f"--   audit issue: {issue}")
         hyps = " → ".join(f"({to_lean_expr(prem['expr'])})" for prem in claim.get("premises", []))
         goal = to_lean_expr(claim["conclusion"])
         stmt = f"{hyps} → {goal}" if hyps else goal
@@ -248,12 +407,14 @@ def encode_lean(doc):
                     lines.append(f"    | ((rcases h{i+1} with ⟨{rfls}⟩; norm_num); done)")
             lines.append("    | (aesop; done)")
             lines.append("    | (grind; done)")
+            lines.append(f"#print axioms {claim['id']}")
         else:
             cm = check_claim(claim).get("countermodel", {})
             lines.append(f"-- NOT ENTAILED. Countermodel: {cm}")
             lines.append(f"-- No proof exists from these premises; statement kept as obligation:")
             lines.append(f"theorem {claim['id']}_obligation {binders} : {stmt} := by")
             lines.append("  sorry -- refuted by countermodel above; do not use")
+            lines.append(f"#print axioms {claim['id']}_obligation")
         lines.append("")
     return "\n".join(lines)
 

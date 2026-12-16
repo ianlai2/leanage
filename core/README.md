@@ -12,10 +12,15 @@ gate_pass_implies_clean, fix_forces_reprove, loop_no_pass_with_bugs.
 
 ## Layers
 1. Claim layer: structured claim JSON (variables, tagged premises
-   definition/evidence/assumption with sources, conclusion)
+   definition/evidence/assumption with provenance records, conclusion)
    -> Z3 entailment + countermodels -> Lean 4 encoding, kernel-checked.
-   Empirical premises become explicit axioms; refuted claims become
-   sorry obligations, never asserted theorems.
+   Empirical premises are theorem hypotheses, NEVER axioms; refuted
+   claims become sorry obligations, never asserted theorems.
+1b. Premise audit (ANTI-THEATER.md): logic verdict and empirical verdict
+   are separate. Load-bearing premises (ablation-tested) are graded on
+   provenance/freshness/confidence/precision; decision_ready requires
+   both verdicts. Calibration (calibration.py) scores pre-registered
+   claims against outcomes — false-pass rate is the real error rate.
 2. Process layer: state machines (states, transitions, invariants,
    safety, reachability, deadlock) checked by proof_verifier.py process.
 3. Encoder faithfulness: DSL semantics = Lean semantics, proved by
@@ -30,7 +35,8 @@ A domain plugs in by supplying:
 - claim sets (JSON) for its assertions
 - process models (JSON) for its workflows
 - hunt tests (domain invariants, tamper cases)
-- evidence sources for premises (tagged, never silently assumed)
+- evidence records for premises (source+locator, observed_at, scope,
+  method, confidence, expiry — see ANTI-THEATER.md)
 Everything else — encoder, checker, loop, gate — is shared.
 
 ## What generalization does NOT give you
