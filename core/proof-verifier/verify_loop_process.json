@@ -1,0 +1,19 @@
+{"id":"prove_fix_reprove_loop","initial":"prove",
+ "states":{
+  "prove":{"bugs":0,"proved":false,"passed":false},
+  "hunt":{"bugs":0,"proved":true,"passed":false},
+  "fix":{"bugs":1,"proved":false,"passed":false},
+  "reprove":{"bugs":0,"proved":false,"passed":false},
+  "pass":{"bugs":0,"proved":true,"passed":true},
+  "fail":{"bugs":1,"proved":false,"passed":false}},
+ "transitions":[
+  {"from":"prove","to":"hunt","ensures":"proved == True"},
+  {"from":"hunt","to":"pass","ensures":"bugs == 0 and proved == True"},
+  {"from":"hunt","to":"fix"},
+  {"from":"fix","to":"reprove","ensures":"proved == False"},
+  {"from":"reprove","to":"hunt","ensures":"proved == True"},
+  {"from":"reprove","to":"fail"},
+  {"from":"prove","to":"fail"}],
+ "terminal":["pass","fail"],
+ "invariants":[
+  {"id":"pass_requires_proved_and_clean","expr":"(not passed) or (proved and bugs == 0)"}]}

@@ -1,0 +1,517 @@
+{
+ "note": "Component scores are judgment estimates 2026-12-15, to be calibrated vs outcomes; gates assumed pass pending per-topic verification",
+ "topics": [
+  {
+   "title": "Figma Charged $X. So He Rebuilt Figma",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 8,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "The $1B AI Startup With 12 Employees",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 7,
+   "supply_gap": 6,
+   "rpm_fit": 8,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "He Sold His AI Company, Then Bought It Back",
+   "format": "ai_story",
+   "demand": 7,
+   "tension": 9,
+   "supply_gap": 8,
+   "rpm_fit": 8,
+   "producibility": 5,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "The App That Killed Its Own Company",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 7,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "OpenAI's Bet Nobody Noticed",
+   "format": "ai_story",
+   "demand": 10,
+   "tension": 6,
+   "supply_gap": 4,
+   "rpm_fit": 9,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "The Founder Who Automated Himself Out of a Job",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 8,
+   "rpm_fit": 7,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "Why Every AI Tool Is Becoming the Same Tool",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 5,
+   "supply_gap": 6,
+   "rpm_fit": 8,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "The $0 Marketing Strategy Behind [tool]",
+   "format": "ai_story",
+   "demand": 7,
+   "tension": 6,
+   "supply_gap": 7,
+   "rpm_fit": 8,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "Hour by Hour: Internet Down for 24 Hours",
+   "format": "what_if",
+   "demand": 9,
+   "tension": 8,
+   "supply_gap": 6,
+   "rpm_fit": 6,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "Hour by Hour: GPS Stops Working",
+   "format": "what_if",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 6,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "What If AI Models Stopped Improving Today?",
+   "format": "what_if",
+   "demand": 9,
+   "tension": 7,
+   "supply_gap": 7,
+   "rpm_fit": 8,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "Hour by Hour: The Power Grid Fails",
+   "format": "what_if",
+   "demand": 9,
+   "tension": 9,
+   "supply_gap": 5,
+   "rpm_fit": 6,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "slate"
+  },
+  {
+   "title": "Notion Raised Prices. So He Rebuilt Notion in a Weekend",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 8,
+   "rpm_fit": 8,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The $20/Month Tool That Replaced a $200K Employee",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 9,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "He Cloned Himself With AI and Took a Month Off",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 9,
+   "supply_gap": 8,
+   "rpm_fit": 7,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The Startup That Fired Everyone and Grew",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 9,
+   "supply_gap": 8,
+   "rpm_fit": 8,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "Why Google Is Scared of a 3-Person Company",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 7,
+   "supply_gap": 6,
+   "rpm_fit": 9,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The AI Agent That Made $10K While He Slept",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 8,
+   "supply_gap": 5,
+   "rpm_fit": 8,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "Canva Charged Him $X. So He Rebuilt Canva",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 7,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The $0 to $1M Faceless Channel Playbook",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 6,
+   "supply_gap": 4,
+   "rpm_fit": 7,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "Hour by Hour: What If Money Stopped Working?",
+   "format": "what_if",
+   "demand": 9,
+   "tension": 9,
+   "supply_gap": 7,
+   "rpm_fit": 7,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "What If Everyone Got a Personal AI Tomorrow?",
+   "format": "what_if",
+   "demand": 9,
+   "tension": 7,
+   "supply_gap": 6,
+   "rpm_fit": 8,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "Hour by Hour: The Day AI Writes All the Code",
+   "format": "what_if",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 8,
+   "rpm_fit": 9,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "What If Search Engines Died Tomorrow?",
+   "format": "what_if",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 8,
+   "rpm_fit": 8,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The Company That Deleted Its Own Product",
+   "format": "ai_story",
+   "demand": 7,
+   "tension": 9,
+   "supply_gap": 9,
+   "rpm_fit": 7,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "He Runs 5 Businesses With 0 Employees",
+   "format": "ai_story",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 8,
+   "producibility": 6,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The Pricing Page That Killed a $100M Startup",
+   "format": "ai_story",
+   "demand": 7,
+   "tension": 8,
+   "supply_gap": 9,
+   "rpm_fit": 9,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "Why Your Favorite App Is About to Die",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 7,
+   "supply_gap": 6,
+   "rpm_fit": 7,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "Hour by Hour: What If Planes Couldn't Fly?",
+   "format": "what_if",
+   "demand": 8,
+   "tension": 8,
+   "supply_gap": 7,
+   "rpm_fit": 6,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "The AI Tool War Nobody Is Watching",
+   "format": "ai_story",
+   "demand": 7,
+   "tension": 5,
+   "supply_gap": 7,
+   "rpm_fit": 8,
+   "producibility": 8,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "He Automated His Job and Got Promoted",
+   "format": "ai_story",
+   "demand": 9,
+   "tension": 9,
+   "supply_gap": 8,
+   "rpm_fit": 8,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  },
+  {
+   "title": "What If the Cloud Went Down for a Week?",
+   "format": "what_if",
+   "demand": 8,
+   "tension": 9,
+   "supply_gap": 7,
+   "rpm_fit": 8,
+   "producibility": 7,
+   "gates": {
+    "verifiable_premise": true,
+    "real_title_number": true,
+    "no_defamation_risk": true,
+    "thumbnail_works": true
+   },
+   "source": "fresh"
+  }
+ ]
+}

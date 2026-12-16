@@ -1,0 +1,12 @@
+{"id":"scanner_pipeline","initial":"ingest",
+ "states":{
+  "ingest":{"verified":false,"empirical_tagged":true},
+  "normalize":{"verified":false,"empirical_tagged":true},
+  "score":{"verified":false,"empirical_tagged":true},
+  "verify":{"verified":true,"empirical_tagged":true},
+  "report":{"verified":true,"empirical_tagged":true}},
+ "transitions":[
+  {"from":"ingest","to":"normalize"},{"from":"normalize","to":"score"},
+  {"from":"score","to":"verify"},{"from":"verify","to":"report","ensures":"verified == True"}],
+ "terminal":["report"],
+ "invariants":[{"id":"empirical_inputs_tagged","expr":"empirical_tagged == True"}]}

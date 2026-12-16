@@ -1,0 +1,21 @@
+{"id":"instagram_daily_audit","initial":"start",
+ "states":{
+  "start":{"calls":0,"touched_protected":false},
+  "collections_checked":{"calls":1,"touched_protected":false},
+  "page1_fetched":{"calls":2,"touched_protected":false},
+  "page2_fetched":{"calls":3,"touched_protected":false},
+  "reported":{"calls":3,"touched_protected":false},
+  "rate_limited_stop":{"calls":2,"touched_protected":false}},
+ "transitions":[
+  {"from":"start","to":"collections_checked","ensures":"calls <= 3"},
+  {"from":"collections_checked","to":"page1_fetched","ensures":"calls <= 3"},
+  {"from":"page1_fetched","to":"page2_fetched","ensures":"calls <= 3"},
+  {"from":"page1_fetched","to":"reported"},
+  {"from":"page2_fetched","to":"reported"},
+  {"from":"collections_checked","to":"rate_limited_stop"},
+  {"from":"page1_fetched","to":"rate_limited_stop"},
+  {"from":"rate_limited_stop","to":"reported"}],
+ "terminal":["reported"],
+ "invariants":[
+  {"id":"call_budget","expr":"calls <= 3"},
+  {"id":"protected_collections","expr":"touched_protected == False"}]}
