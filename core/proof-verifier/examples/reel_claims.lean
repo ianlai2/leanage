@@ -56,7 +56,7 @@ theorem feature_tier_no_recommendations_obligation (standard_tier : Prop) (recom
 --   audit issue: missing/invalid confidence (0..1)
 -- premise dense_slots [assumption, grade F, load_bearing=None] (creator claim setup): slots_per_min == 2
 --   audit issue: assumption: no evidence supplied
--- NOT ENTAILED. Countermodel: {'ads_served_per_view': '0', 'slots_per_min': '2', 'rpm': '0', 'base_rpm': '1/2', 'cpm': '50/33'}
+-- NOT ENTAILED. Countermodel: {'ads_served_per_view': '0', 'slots_per_min': '2', 'rpm': '0', 'base_rpm': '33/100', 'cpm': '1'}
 -- No proof exists from these premises; statement kept as obligation:
 theorem ad_slots_triple_rpm_obligation (slots_per_min : ℝ) (ads_served_per_view : ℝ) (cpm : ℝ) (rpm : ℝ) (base_rpm : ℝ) : ((rpm = ((cpm * ads_served_per_view) * 0.55))) → ((ads_served_per_view ≤ 1.2)) → ((slots_per_min = 2)) → (((base_rpm = ((cpm * 0.6) * 0.55)) ∧ (cpm > 0))) → (rpm ≥ (2 * base_rpm)) := by
   sorry -- refuted by countermodel above; do not use
@@ -84,7 +84,7 @@ theorem rpm_formula_monotonic (cpm1 : ℝ) (cpm2 : ℝ) (apv : ℝ) (geo : ℝ) 
 -- Claim: scanner_weights_sum: Payout weights sum to 1 (score is convex combination, bounded by component max)
 -- Z3 verdict: PROVED (from stated premises)
 -- Empirical status: NOT_APPLICABLE (pure definition/conditional math) | decision_ready=True | load-bearing: []
-theorem scanner_weights_sum (score : ℝ) : (((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 0.05) = 1)) → ((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 0.05) = 1) := by
+theorem scanner_weights_sum (score : ℝ) : ((((((((0.40 + 0.20) + 0.15) + 0.10) + 0.10) + 0.05) : ℝ) = 1)) → (((((((0.40 + 0.20) + 0.15) + 0.10) + 0.10) + 0.05) : ℝ) = 1) := by
   intro h1
   first
     | (omega; done)

@@ -1,0 +1,96 @@
+name: lean-verify
+
+# Runs the whole verification gate, Lean included: Lean 4.37.0 and the
+# prebuilt Mathlib v4.37.0 pinned in core/proof-verifier/lean-project.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: "1"
+      PV: core/proof-verifier
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the pinned Z3
+        run: pip install -r $PV/requirements.txt
+
+      - name: Z3-only tests
+        run: |
+          python $PV/test_false_passes.py
+          python $PV/test_anti_theater.py
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache the Lean project's build folder
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PV }}/lean-project/.lake
+          key: lake-${{ hashFiles('core/proof-verifier/lean-project/lakefile.lean', 'core/proof-verifier/lean-project/lean-toolchain', 'core/proof-verifier/lean-project/lake-manifest.json') }}
+
+      - name: Fetch Mathlib and its prebuilt cache
+        working-directory: ${{ env.PV }}/lean-project
+        run: |
+          if [ ! -f lake-manifest.json ]; then
+            echo "::warning::lake-manifest.json is not committed yet; resolving it now (see the lake-manifest artifact)"
+            lake update
+          fi
+          lake exe cache get
+          if git ls-files --error-unmatch lake-manifest.json >/dev/null 2>&1; then
+            git diff --exit-code lake-manifest.json || { echo "::error::lake changed the committed lake-manifest.json"; exit 1; }
+          fi
+
+      - name: Keep the resolved manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: lake-manifest
+          path: ${{ env.PV }}/lean-project/lake-manifest.json
+
+      - name: Report the manifest if it is not committed
+        run: |
+          if ! git ls-files --error-unmatch $PV/lean-project/lake-manifest.json >/dev/null 2>&1; then
+            echo "::notice title=lake-manifest.json (base64)::$(base64 -w0 $PV/lean-project/lake-manifest.json)"
+          fi
+
+      - name: Verification gate
+        run: |
+          set -o pipefail
+          python $PV/verify_loop.py 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
+
+      - name: Workflow tests (Lean)
+        if: always()
+        run: |
+          set -o pipefail
+          python $PV/test_workflow.py 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
+
+      - name: Encoder conformance (Python, Z3, Lean)
+        if: always()
+        run: |
+          set -o pipefail
+          python $PV/test_encoder_conformance.py 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
+
+      - name: Mutation test, encoder (at least 20 planted bugs caught)
+        if: always()
+        run: |
+          set -o pipefail
+          python $PV/mutation_test.py enc --min-caught 20 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true

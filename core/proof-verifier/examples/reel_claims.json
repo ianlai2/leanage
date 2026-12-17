@@ -1,5 +1,5 @@
 {"claims": [
- {"id":"made_for_kids_cost",
+ {"expect": {"logic": "proved", "decision_ready": false}, "id":"made_for_kids_cost",
   "statement":"If a non-kids video is set made-for-kids, personalized ads and comments are disabled",
   "variables":{"made_for_kids":"Bool","personalized_ads":"Bool","comments":"Bool"},
   "premises":[
@@ -7,17 +7,17 @@
   "conclusion":"implies(made_for_kids, not personalized_ads)",
   "proof":[
    {"id":"s1","expr":"implies(made_for_kids, not personalized_ads and not comments)","rule":"evidence","source":"YouTube Help"},
-   {"id":"s2","expr":"made_for_kids","rule":"premise","source":"hypothesis"},
+   {"id":"s2","expr":"made_for_kids","rule":"assume","source":"hypothesis"},
    {"id":"s3","expr":"not personalized_ads and not comments","rule":"modus_ponens","from":["s1","s2"]},
    {"id":"s4","expr":"not personalized_ads","rule":"and_elim_l","from":["s3"]},
    {"id":"s5","expr":"implies(made_for_kids, not personalized_ads)","rule":"arith","from":["s1"]}]},
- {"id":"feature_tier_no_recommendations",
+ {"expect": {"logic": "not_entailed", "decision_ready": false}, "id":"feature_tier_no_recommendations",
   "statement":"Standard feature tier implies channel never gets recommended",
   "variables":{"standard_tier":"Bool","recommended":"Bool","custom_thumbnails":"Bool"},
   "premises":[
    {"id":"tiers","expr":"implies(standard_tier, not custom_thumbnails)","kind":"evidence","source":"YouTube Help feature eligibility"}],
   "conclusion":"implies(standard_tier, not recommended)"},
- {"id":"ad_slots_triple_rpm",
+ {"expect": {"logic": "not_entailed", "decision_ready": false}, "id":"ad_slots_triple_rpm",
   "statement":"Placing ad slots every 30s at least doubles RPM",
   "variables":{"slots_per_min":"Real","ads_served_per_view":"Real","cpm":"Real","rpm":"Real","base_rpm":"Real"},
   "premises":[
@@ -26,19 +26,19 @@
    {"id":"dense_slots","expr":"slots_per_min == 2","kind":"assumption","source":"creator claim setup"},
    {"id":"base","expr":"base_rpm == cpm * 0.6 * 0.55 and cpm > 0","kind":"definition"}],
   "conclusion":"rpm >= 2 * base_rpm"},
- {"id":"rpm_formula_monotonic","claim_type":"conditional_math",
+ {"expect": {"logic": "proved", "decision_ready": true}, "id":"rpm_formula_monotonic","claim_type":"conditional_math",
   "statement":"RPM estimate increases with CPM (all else fixed, positive factors)",
   "variables":{"cpm1":"Real","cpm2":"Real","apv":"Real","geo":"Real"},
   "premises":[
    {"id":"pos","expr":"apv > 0 and geo > 0 and cpm2 > cpm1","kind":"assumption","source":"positive factors"}],
   "conclusion":"cpm2 * apv * 0.55 * geo > cpm1 * apv * 0.55 * geo"},
- {"id":"scanner_weights_sum",
+ {"expect": {"logic": "proved", "decision_ready": true}, "id":"scanner_weights_sum",
   "statement":"Payout weights sum to 1 (score is convex combination, bounded by component max)",
   "variables":{"score":"Real"},
   "premises":[
    {"id":"w","expr":"0.40 + 0.20 + 0.15 + 0.10 + 0.10 + 0.05 == 1","kind":"definition"}],
   "conclusion":"0.40 + 0.20 + 0.15 + 0.10 + 0.10 + 0.05 == 1"},
- {"id":"breakout_definition",
+ {"expect": {"logic": "proved", "decision_ready": false}, "id":"breakout_definition",
   "statement":"Reel with 6928 plays and 39914 followers is not a breakout (needs <10k audience and >=10x)",
   "variables":{"plays":"Real","followers":"Real"},
   "premises":[

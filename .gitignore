@@ -2,7 +2,6 @@ __pycache__/
 *.pyc
 pylibs/
 .lake/
-lake-manifest.json
 *.mp4
 frames/
 .DS_Store
