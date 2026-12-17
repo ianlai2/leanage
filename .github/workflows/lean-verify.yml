@@ -59,17 +59,35 @@ jobs:
           name: lake-manifest
           path: ${{ env.PV }}/lean-project/lake-manifest.json
 
+      - name: Report the manifest if it is not committed
+        run: |
+          if ! git ls-files --error-unmatch $PV/lean-project/lake-manifest.json >/dev/null 2>&1; then
+            echo "::notice title=lake-manifest.json (base64)::$(base64 -w0 $PV/lean-project/lake-manifest.json)"
+          fi
+
       - name: Verification gate
-        run: python $PV/verify_loop.py
+        run: |
+          set -o pipefail
+          python $PV/verify_loop.py 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
 
       - name: Workflow tests (Lean)
         if: always()
-        run: python $PV/test_workflow.py
+        run: |
+          set -o pipefail
+          python $PV/test_workflow.py 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
 
       - name: Encoder conformance (Python, Z3, Lean)
         if: always()
-        run: python $PV/test_encoder_conformance.py
+        run: |
+          set -o pipefail
+          python $PV/test_encoder_conformance.py 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
 
       - name: Mutation test, encoder (at least 20 planted bugs caught)
         if: always()
-        run: python $PV/mutation_test.py enc --min-caught 20
+        run: |
+          set -o pipefail
+          python $PV/mutation_test.py enc --min-caught 20 2>&1 | tee "$RUNNER_TEMP/out.txt" || { grep -E 'BUG:|^FAIL|MISSED|errors=|disagrees|caught;' "$RUNNER_TEMP/out.txt" | head -40 | sed 's/^ */::error::/'; exit 1; }
+          grep -E "GATE:|passed$|planted bugs caught|errors=" "$RUNNER_TEMP/out.txt" | tail -2 | sed "s/^ */::notice::/" || true
