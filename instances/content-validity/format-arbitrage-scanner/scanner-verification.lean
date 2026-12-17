@@ -12,7 +12,7 @@ set_option linter.unusedTactic false
 -- Claim: payout_weights_normalized: Payout weights sum to 1
 -- Z3 verdict: PROVED (from stated premises)
 -- Empirical status: NOT_APPLICABLE (pure definition/conditional math) | decision_ready=True | load-bearing: []
-theorem payout_weights_normalized  : ((((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 0.05) : ℝ) = 1)) → (((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 0.05) : ℝ) = 1) := by
+theorem payout_weights_normalized  : ((((((((0.40 + 0.20) + 0.15) + 0.10) + 0.10) + 0.05) : ℝ) = 1)) → (((((((0.40 + 0.20) + 0.15) + 0.10) + 0.10) + 0.05) : ℝ) = 1) := by
   intro h1
   first
     | (omega; done)
@@ -29,7 +29,7 @@ theorem payout_weights_normalized  : ((((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 
 -- Empirical status: NOT_APPLICABLE (conditional math; hypotheses explicit) | decision_ready=True | load-bearing: ['bounds']
 -- premise bounds [assumption, grade F, load_bearing=True] (unsourced): r>=1 and r<=10 and d>=1 and d<=10 and u>=1 and u<=10 and s>=1 and s<=10 and v>=1 and v<=10 and f>=1 and f<=10
 --   audit issue: assumption: no evidence supplied
-theorem score_bounded (r : ℝ) (d : ℝ) (u : ℝ) (s : ℝ) (v : ℝ) (f : ℝ) : (((r ≥ 1) ∧ (r ≤ 10) ∧ (d ≥ 1) ∧ (d ≤ 10) ∧ (u ≥ 1) ∧ (u ≤ 10) ∧ (s ≥ 1) ∧ (s ≤ 10) ∧ (v ≥ 1) ∧ (v ≤ 10) ∧ (f ≥ 1) ∧ (f ≤ 10))) → ((((((((0.4 * r) + (0.2 * d)) + (0.15 * u)) + (0.1 * s)) + (0.1 * v)) + (0.05 * f)) ≥ 1) ∧ (((((((0.4 * r) + (0.2 * d)) + (0.15 * u)) + (0.1 * s)) + (0.1 * v)) + (0.05 * f)) ≤ 10)) := by
+theorem score_bounded (r : ℝ) (d : ℝ) (u : ℝ) (s : ℝ) (v : ℝ) (f : ℝ) : (((r ≥ 1) ∧ (r ≤ 10) ∧ (d ≥ 1) ∧ (d ≤ 10) ∧ (u ≥ 1) ∧ (u ≤ 10) ∧ (s ≥ 1) ∧ (s ≤ 10) ∧ (v ≥ 1) ∧ (v ≤ 10) ∧ (f ≥ 1) ∧ (f ≤ 10))) → ((((((((0.40 * r) + (0.20 * d)) + (0.15 * u)) + (0.10 * s)) + (0.10 * v)) + (0.05 * f)) ≥ 1) ∧ (((((((0.40 * r) + (0.20 * d)) + (0.15 * u)) + (0.10 * s)) + (0.10 * v)) + (0.05 * f)) ≤ 10)) := by
   intro h1
   first
     | (omega; done)
@@ -65,7 +65,7 @@ theorem rpm_monotonic_cpm (c1 : ℝ) (c2 : ℝ) (apv : ℝ) (geo : ℝ) : (((apv
 -- Empirical status: NOT_APPLICABLE (conditional math; hypotheses explicit) | decision_ready=True | load-bearing: ['b']
 -- premise b [assumption, grade F, load_bearing=True] (unsourced): supply>=1 and supply<=10 and safety>=1 and safety<=10 and speed>=1 and speed<=10
 --   audit issue: assumption: no evidence supplied
-theorem success_prob_bounds (supply : ℝ) (safety : ℝ) (speed : ℝ) : (((supply ≥ 1) ∧ (supply ≤ 10) ∧ (safety ≥ 1) ∧ (safety ≤ 10) ∧ (speed ≥ 1) ∧ (speed ≤ 10))) → (((0.25 + (0.05 * (((supply + safety) + speed) / 3))) ≥ 0.3) ∧ ((0.25 + (0.05 * (((supply + safety) + speed) / 3))) ≤ 0.75)) := by
+theorem success_prob_bounds (supply : ℝ) (safety : ℝ) (speed : ℝ) : (((supply ≥ 1) ∧ (supply ≤ 10) ∧ (safety ≥ 1) ∧ (safety ≤ 10) ∧ (speed ≥ 1) ∧ (speed ≤ 10))) → (((0.25 + (0.05 * (((supply + safety) + speed) / 3))) ≥ 0.30) ∧ ((0.25 + (0.05 * (((supply + safety) + speed) / 3))) ≤ 0.75)) := by
   intro h1
   first
     | (omega; done)

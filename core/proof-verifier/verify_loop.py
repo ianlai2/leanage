@@ -30,18 +30,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 SCANNER = os.path.join(REPO, "instances", "content-validity", "format-arbitrage-scanner")
 sys.path[:0] = [HERE, SCANNER]
-from proof_verifier import check_claim, check_process, check_proof, claim_problems, encode_lean
+from proof_verifier import check_claim, check_process, check_proof, claim_problems, encode_lean, z3
 
 LEAN_ENV = dict(os.environ, PYTHONUTF8="1",
                 PATH=os.path.expanduser(os.path.join("~", ".elan", "bin")) + os.pathsep + os.environ["PATH"])
 PROJ = os.path.join(HERE, "lean-project")
 SKIP_DIRS = {".git", ".lake", "pylibs", "__pycache__", ".worktrees"}
 STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
-# Every .lean file in the repo is one of these; an unregistered one fails the gate.
+# Every .lean file in the repo is one of these; an unregistered one fails the gate,
+# and so does a claim file that no Lean file here is generated from.
 GENERATED = {  # Lean file -> the claim file it is generated from (None: the scanner's own claims)
     "core/proof-verifier/examples/reel_claims.lean": "core/proof-verifier/examples/reel_claims.json",
     "instances/content-validity/format-arbitrage-scanner/platform-model.lean":
         "instances/content-validity/format-arbitrage-scanner/platform_model_claims.json",
+    "instances/content-validity/format-arbitrage-scanner/methodology-claims.lean":
+        "instances/content-validity/format-arbitrage-scanner/methodology_claims.json",
     "instances/content-validity/format-arbitrage-scanner/scanner-verification.lean": None}
 HANDWRITTEN = {"core/proof-verifier/faithfulness.lean"}
 LAKE_FILES = {"core/proof-verifier/lean-project/lakefile.lean", "core/proof-verifier/lean-project/ProofVerifier.lean"}
@@ -131,9 +134,17 @@ def lean_output_bugs(path, out):
         if extra: bugs.append(f"{path}: {name} rests on {', '.join(sorted(extra))}")
     return bugs
 
+def z3_bugs():
+    """The Z3 in use is the one the repo pins, wherever it was imported from."""
+    with open(os.path.join(HERE, "requirements.txt"), encoding="utf-8") as f:
+        want = re.search(r"z3-solver==(\S+)", f.read()).group(1)
+    got = z3.get_full_version().split()[0]
+    return [] if got == want else [f"Z3 is {got}, requirements.txt pins {want}"]
+
 def stage_prove():
-    bugs, notes = [], []
+    bugs, notes = z3_bugs(), []
     for path, doc in documents("claims"):
+        if path not in GENERATED.values(): bugs.append(f"{path}: no Lean file is generated from it (see GENERATED)")
         if not doc["claims"]: bugs.append(f"{path}: no claims")
         for claim in doc["claims"]:
             r = check_claim(claim)

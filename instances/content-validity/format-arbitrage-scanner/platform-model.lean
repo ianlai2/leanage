@@ -12,7 +12,7 @@ set_option linter.unusedTactic false
 -- Claim: platform_weights_sum: Platform model weights sum to 1
 -- Z3 verdict: PROVED (from stated premises)
 -- Empirical status: NOT_APPLICABLE (pure definition/conditional math) | decision_ready=True | load-bearing: []
-theorem platform_weights_sum  : ((((((((0.5 + 0.2) + 0.1) + 0.1) + 0.05) + 0.05) : ℝ) = 1)) → (((((((0.5 + 0.2) + 0.1) + 0.1) + 0.05) + 0.05) : ℝ) = 1) := by
+theorem platform_weights_sum  : ((((((((0.50 + 0.20) + 0.10) + 0.10) + 0.05) + 0.05) : ℝ) = 1)) → (((((((0.50 + 0.20) + 0.10) + 0.10) + 0.05) + 0.05) : ℝ) = 1) := by
   intro h1
   first
     | (omega; done)
@@ -29,7 +29,7 @@ theorem platform_weights_sum  : ((((((((0.5 + 0.2) + 0.1) + 0.1) + 0.05) + 0.05)
 -- Empirical status: ASSUMPTION_DEPENDENT | decision_ready=False | load-bearing: ['bounds']
 -- premise bounds [assumption, grade F, load_bearing=True] (component definition 0-10): payout >= 0 and payout <= 10 and evidence >= 0 and evidence <= 10 and gap >= 0 and gap <= 10 and scale >= 0 and scale <= 10 and access >= 0 and access <= 10 and speed >= 0 and speed <= 10
 --   audit issue: assumption: no evidence supplied
-theorem platform_score_bounded (access : ℝ) (evidence : ℝ) (gap : ℝ) (payout : ℝ) (scale : ℝ) (speed : ℝ) : (((payout ≥ 0) ∧ (payout ≤ 10) ∧ (evidence ≥ 0) ∧ (evidence ≤ 10) ∧ (gap ≥ 0) ∧ (gap ≤ 10) ∧ (scale ≥ 0) ∧ (scale ≤ 10) ∧ (access ≥ 0) ∧ (access ≤ 10) ∧ (speed ≥ 0) ∧ (speed ≤ 10))) → ((((((((0.5 * payout) + (0.2 * evidence)) + (0.1 * gap)) + (0.1 * scale)) + (0.05 * access)) + (0.05 * speed)) ≥ 0) ∧ (((((((0.5 * payout) + (0.2 * evidence)) + (0.1 * gap)) + (0.1 * scale)) + (0.05 * access)) + (0.05 * speed)) ≤ 10)) := by
+theorem platform_score_bounded (access : ℝ) (evidence : ℝ) (gap : ℝ) (payout : ℝ) (scale : ℝ) (speed : ℝ) : (((payout ≥ 0) ∧ (payout ≤ 10) ∧ (evidence ≥ 0) ∧ (evidence ≤ 10) ∧ (gap ≥ 0) ∧ (gap ≤ 10) ∧ (scale ≥ 0) ∧ (scale ≤ 10) ∧ (access ≥ 0) ∧ (access ≤ 10) ∧ (speed ≥ 0) ∧ (speed ≤ 10))) → ((((((((0.50 * payout) + (0.20 * evidence)) + (0.10 * gap)) + (0.10 * scale)) + (0.05 * access)) + (0.05 * speed)) ≥ 0) ∧ (((((((0.50 * payout) + (0.20 * evidence)) + (0.10 * gap)) + (0.10 * scale)) + (0.05 * access)) + (0.05 * speed)) ≤ 10)) := by
   intro h1
   first
     | (omega; done)
@@ -46,7 +46,7 @@ theorem platform_score_bounded (access : ℝ) (evidence : ℝ) (gap : ℝ) (payo
 -- Empirical status: ASSUMPTION_DEPENDENT | decision_ready=False | load-bearing: ['gt']
 -- premise gt [assumption, grade F, load_bearing=True] (all else equal): p2 > p1
 --   audit issue: assumption: no evidence supplied
-theorem payout_dominance (access : ℝ) (evidence : ℝ) (gap : ℝ) (p1 : ℝ) (p2 : ℝ) (scale : ℝ) (speed : ℝ) : ((p2 > p1)) → (((((((0.5 * p2) + (0.2 * evidence)) + (0.1 * gap)) + (0.1 * scale)) + (0.05 * access)) + (0.05 * speed)) > ((((((0.5 * p1) + (0.2 * evidence)) + (0.1 * gap)) + (0.1 * scale)) + (0.05 * access)) + (0.05 * speed))) := by
+theorem payout_dominance (access : ℝ) (evidence : ℝ) (gap : ℝ) (p1 : ℝ) (p2 : ℝ) (scale : ℝ) (speed : ℝ) : ((p2 > p1)) → (((((((0.50 * p2) + (0.20 * evidence)) + (0.10 * gap)) + (0.10 * scale)) + (0.05 * access)) + (0.05 * speed)) > ((((((0.50 * p1) + (0.20 * evidence)) + (0.10 * gap)) + (0.10 * scale)) + (0.05 * access)) + (0.05 * speed))) := by
   intro h1
   first
     | (omega; done)
@@ -63,7 +63,7 @@ theorem payout_dominance (access : ℝ) (evidence : ℝ) (gap : ℝ) (p1 : ℝ) 
 -- Empirical status: ASSUMPTION_DEPENDENT | decision_ready=False | load-bearing: ['dom']
 -- premise dom [assumption, grade F, load_bearing=True] (dominance hypothesis): pa > pb and ea >= eb and ga >= gb and sa >= sb and aa >= ab and va >= vb
 --   audit issue: assumption: no evidence supplied
-theorem component_dominance (aa : ℝ) (ab : ℝ) (ea : ℝ) (eb : ℝ) (ga : ℝ) (gb : ℝ) (pa : ℝ) (pb : ℝ) (sa : ℝ) (sb : ℝ) (va : ℝ) (vb : ℝ) : (((pa > pb) ∧ (ea ≥ eb) ∧ (ga ≥ gb) ∧ (sa ≥ sb) ∧ (aa ≥ ab) ∧ (va ≥ vb))) → (((((((0.5 * pa) + (0.2 * ea)) + (0.1 * ga)) + (0.1 * sa)) + (0.05 * aa)) + (0.05 * va)) > ((((((0.5 * pb) + (0.2 * eb)) + (0.1 * gb)) + (0.1 * sb)) + (0.05 * ab)) + (0.05 * vb))) := by
+theorem component_dominance (aa : ℝ) (ab : ℝ) (ea : ℝ) (eb : ℝ) (ga : ℝ) (gb : ℝ) (pa : ℝ) (pb : ℝ) (sa : ℝ) (sb : ℝ) (va : ℝ) (vb : ℝ) : (((pa > pb) ∧ (ea ≥ eb) ∧ (ga ≥ gb) ∧ (sa ≥ sb) ∧ (aa ≥ ab) ∧ (va ≥ vb))) → (((((((0.50 * pa) + (0.20 * ea)) + (0.10 * ga)) + (0.10 * sa)) + (0.05 * aa)) + (0.05 * va)) > ((((((0.50 * pb) + (0.20 * eb)) + (0.10 * gb)) + (0.10 * sb)) + (0.05 * ab)) + (0.05 * vb))) := by
   intro h1
   first
     | (omega; done)
@@ -82,7 +82,7 @@ theorem component_dominance (aa : ℝ) (ab : ℝ) (ea : ℝ) (eb : ℝ) (ga : �
 -- Empirical status: ASSUMPTION_DEPENDENT | decision_ready=False | load-bearing: ['setup']
 -- premise setup [assumption, grade F, load_bearing=True] (other components equal, cancelled): pa - pb > 4 and ea >= 0 and ea <= 10 and eb >= 0 and eb <= 10
 --   audit issue: assumption: no evidence supplied
-theorem evidence_updates_ranking (ea : ℝ) (eb : ℝ) (pa : ℝ) (pb : ℝ) : ((((pa - pb) > 4) ∧ (ea ≥ 0) ∧ (ea ≤ 10) ∧ (eb ≥ 0) ∧ (eb ≤ 10))) → (((0.5 * pa) + (0.2 * ea)) > ((0.5 * pb) + (0.2 * eb))) := by
+theorem evidence_updates_ranking (ea : ℝ) (eb : ℝ) (pa : ℝ) (pb : ℝ) : ((((pa - pb) > 4) ∧ (ea ≥ 0) ∧ (ea ≤ 10) ∧ (eb ≥ 0) ∧ (eb ≤ 10))) → (((0.50 * pa) + (0.20 * ea)) > ((0.50 * pb) + (0.20 * eb))) := by
   intro h1
   first
     | (omega; done)
@@ -120,7 +120,7 @@ theorem share_concentration (s1 : ℝ) (s2 : ℝ) : (((s1 > s2) ∧ (s2 > 0))) �
 -- Empirical status: NOT_APPLICABLE (pure definition/conditional math) | decision_ready=True | load-bearing: []
 -- premise seed [assumption, grade F, load_bearing=False] (seeded components; arithmetic check): 0.50*9.5 + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*7.5 + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5
 --   audit issue: assumption: no evidence supplied
-theorem youtube_top_given_priors  : (((((((((0.5 * 9.5) + (0.2 * 5)) + (0.1 * 6)) + (0.1 * 10)) + (0.05 * 7)) + (0.05 * 5)) : ℝ) > ((((((0.5 * 7.5) + (0.2 * 5)) + (0.1 * 8)) + (0.1 * 8)) + (0.05 * 5)) + (0.05 * 5)))) → ((((((((0.5 * 9.5) + (0.2 * 5)) + (0.1 * 6)) + (0.1 * 10)) + (0.05 * 7)) + (0.05 * 5)) : ℝ) > ((((((0.5 * 7.5) + (0.2 * 5)) + (0.1 * 8)) + (0.1 * 8)) + (0.05 * 5)) + (0.05 * 5))) := by
+theorem youtube_top_given_priors  : (((((((((0.50 * 9.5) + (0.20 * 5)) + (0.10 * 6)) + (0.10 * 10)) + (0.05 * 7)) + (0.05 * 5)) : ℝ) > ((((((0.50 * 7.5) + (0.20 * 5)) + (0.10 * 8)) + (0.10 * 8)) + (0.05 * 5)) + (0.05 * 5)))) → ((((((((0.50 * 9.5) + (0.20 * 5)) + (0.10 * 6)) + (0.10 * 10)) + (0.05 * 7)) + (0.05 * 5)) : ℝ) > ((((((0.50 * 7.5) + (0.20 * 5)) + (0.10 * 8)) + (0.10 * 8)) + (0.05 * 5)) + (0.05 * 5))) := by
   intro h1
   first
     | (omega; done)
@@ -139,6 +139,6 @@ theorem youtube_top_given_priors  : (((((((((0.5 * 9.5) + (0.2 * 5)) + (0.1 * 6)
 --   audit issue: assumption: no evidence supplied
 -- NOT ENTAILED. Countermodel: {'payout_fb': '1/5', 'payout_yt': '0'}
 -- No proof exists from these premises; statement kept as obligation:
-theorem ranking_robust_to_priors_obligation (payout_fb : ℝ) (payout_yt : ℝ) : (((payout_yt ≥ 0) ∧ (payout_yt ≤ 10) ∧ (payout_fb ≥ 0) ∧ (payout_fb ≤ 10))) → (((((((0.5 * payout_yt) + (0.2 * 5)) + (0.1 * 6)) + (0.1 * 10)) + (0.05 * 7)) + (0.05 * 5)) > ((((((0.5 * payout_fb) + (0.2 * 5)) + (0.1 * 8)) + (0.1 * 8)) + (0.05 * 5)) + (0.05 * 5))) := by
+theorem ranking_robust_to_priors_obligation (payout_fb : ℝ) (payout_yt : ℝ) : (((payout_yt ≥ 0) ∧ (payout_yt ≤ 10) ∧ (payout_fb ≥ 0) ∧ (payout_fb ≤ 10))) → (((((((0.50 * payout_yt) + (0.20 * 5)) + (0.10 * 6)) + (0.10 * 10)) + (0.05 * 7)) + (0.05 * 5)) > ((((((0.50 * payout_fb) + (0.20 * 5)) + (0.10 * 8)) + (0.10 * 8)) + (0.05 * 5)) + (0.05 * 5))) := by
   sorry -- refuted by countermodel above; do not use
 #print axioms ranking_robust_to_priors_obligation

@@ -4,7 +4,7 @@ Needs Z3 only, no Lean toolchain."""
 import contextlib, io, json, os, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from proof_verifier import check_claim, check_process, check_proof, encode_lean, to_lean_expr
+from proof_verifier import check_claim, check_process, check_proof, claim_problems, encode_lean, to_lean_expr
 
 results = []
 def check(name, fn):
@@ -67,6 +67,33 @@ check("constants are exact decimals", lambda: status([], "0.1 + 0.2 == 0.3") == 
 check("not over a chained comparison keeps its brackets in Lean", lambda:
       to_lean_expr("not (1 < x < 5)") == "(¬((1 < x) ∧ (x < 5)))")
 check("literal arithmetic is over the reals in Lean, not Float", lambda: to_lean_expr("0.1 + 0.2 == 0.3") == "(((0.1 + 0.2) : ℝ) = 0.3)")
+check("no digit of a literal is lost", lambda: status([], "1 == 1.00000000000000000001") == "not_entailed"
+      and status([prem("a", "x == 0.30000000000000000001")], "x == 0.3") == "not_entailed"
+      and to_lean_expr("x > 0.30000000000000000001") == "(x > 0.30000000000000000001)")
+check("a proof step cannot restate a premise with another literal", lambda: [check_proof(claim(
+      [prem("a", e)], "x == 1.0", proof=[dict(id="s", expr="x == 1.0", rule="premise")]))["verdict"] == "PROOF VALID"
+      for e in ("x == 1.0", "x == 1.00000000000000000001")] == [True, False])
+check("only plain decimals are numbers", lambda: all(
+      status([], f"x == x + 0 * {n}") == "malformed" for n in ("1e-7", "1_000", "0x10", ".5", "5.", "1j", "'1'")))
+NM = {"n": "Int", "m": "Int", "r": "Real", "p": "Bool"}
+def bad(*exprs): return [e for e in exprs if status([], e, NM) != "malformed"] == []
+check("whole numbers do not divide", lambda: bad("n / 2 == 0", "1 / n == 0", "n / m == 1", "r == n / 2", "n / (4/2) == 1"))
+check("whole numbers do not mix with reals", lambda: bad(
+      "r > n", "n * r > 0", "n >= 1/2", "(1/2) * n == 1", "n > 0.5", "n == 4/2", "n == 2.0"))
+check("% takes a whole number and a positive whole literal", lambda: bad(
+      "n % -3 == 2", "n % 0 == 0", "n % m == 0", "7 % 3 == 1", "r % 2 == 0", "n % (1+1) == 0", "n % 2.0 == 0")
+      and status([prem("a", "n == -7")], "n % 3 == 2", NM) == "proved")
+check("an exponent is a bare whole literal", lambda: bad(
+      "r ** (3/2*2) == r", "r ** (1-2+2) == r", "r ** 2.0 == r", "r ** -1 == r", "r ** True == r", "r ** 65 == r", "r ** n == r")
+      and status([prem("a", "r == 3")], "r ** 2 == 9 and 2 ** 3 == 8 and r ** 0 == 1", NM) == "proved")
+check("true/false literals stay true/false in Lean", lambda: to_lean_expr("True == True") == "(True = True)"
+      and to_lean_expr("(1 < 2) == (2 < 3)") == "(((1 : ℝ) < 2) = ((2 : ℝ) < 3))")
+check("a Lean keyword is a usable name", lambda: "(«at» : ℝ)" in encode_lean(
+      {"claims": [claim([prem("a", "at > 10")], "at > 5", {"at": "Real"})]}) and to_lean_expr("at > 5") == "(«at» > 5)")
+check("a variable cannot take the name of a Python literal", lambda: status([], "x == x", {"x": "Real", "True": "Bool"}) == "malformed")
+check("a file can only expect proved or not_entailed", lambda: all(
+      claim_problems({"id": "t", "expect": {"logic": l, "decision_ready": d}}, {"logic_status": l, "decision_ready": d})
+      for l, d in (("unknown", False), ("contradictory", False), ("malformed", False), ("proved", 1))))
 check("a malformed claim is reported, not a crash", lambda: all(
       check_claim(c)["logic_status"] == "malformed" and not check_claim(c)["decision_ready"] for c in
       [claim([], "nope > 1"), claim([], "x >"), claim([], "x"), claim([], "x ** y > 0"),
@@ -158,6 +185,11 @@ check("gate fails when claims stop holding", lambda: blocked(
       rewrite(f"{SCANNER}/methodology_claims.json", every_claim(conclusion="1 > 2")), "expected"))
 check("gate fails on a claim with no expected result", lambda: blocked(
       rewrite(f"{SCANNER}/platform_model_claims.json", drop_expect), "no expected result"))
+check("gate fails on a claim file that never reaches Lean", lambda: blocked(
+      lambda repo: shutil.copy(os.path.join(repo, SCANNER, "platform_model_claims.json"), os.path.join(repo, "extra.json")),
+      "no Lean file"))
+check("gate fails on another version of Z3", lambda: blocked(
+      rewrite("core/proof-verifier/requirements.txt", lambda t: "z3-solver==1.2.3.4\n"), "Z3"))
 check("gate fails on an axiom in any Lean file", lambda: blocked(
       rewrite(f"{SCANNER}/platform-model.lean", lambda t: t + "\naxiom cheat : False\n"), "axiom"))
 check("gate fails on a Lean file that no longer matches its claims", lambda: blocked(

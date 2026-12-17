@@ -40,6 +40,15 @@ result, and on a claim without one. Proof steps may use `premise`/`evidence`
 (restating a declared premise) and `assume` (a hypothesis; a goal that rests
 on one is not proved).
 
+Expressions use `+ - * / ** %`, comparisons, `and`/`or`/`not`, `implies(a,b)`
+and `iff(a,b)`. Z3 and Lean must read each one alike, so a claim is malformed if
+it does any of these:
+- mixes `Int` with `Real`, or divides an `Int` (declare the variable `Real`).
+  A number with a decimal point or a `/` is Real, whatever its value;
+- uses an exponent other than a bare whole literal from 0 to 64;
+- uses `%` other than as an `Int` expression `%` a positive whole literal;
+- writes a number as anything but a plain decimal (`0.25`, not `.25` or `1e-7`).
+
 Premise kinds: `definition` (names one new variable by an expression over
 others — bounds and pinned values tagged definition grade F), `evidence`/`measurement`/`estimate`/`policy`
 (need source+locator, observed_at, scope, method, confidence;
@@ -48,7 +57,7 @@ assumption = CONDITIONAL ONLY). `claim_type: conditional_math` marks
 pure math with explicit hypotheses.
 
 ## Run
-    python3 -m pip install z3-solver   # unless vendored in pylibs/
+    python3 -m pip install -r requirements.txt   # unless vendored in pylibs/
     python3 proof_verifier.py check examples/reel_claims.json
     python3 proof_verifier.py encode examples/reel_claims.json --out claims.lean
     python3 proof_verifier.py process examples/audit_process.json
@@ -56,7 +65,8 @@ pure math with explicit hypotheses.
 `check` exits 1 on a malformed claim or a missed `expect`; `process` exits 1
 unless the process is verified.
 
-Z3 may be vendored in `pylibs/` (not committed).
+Z3 may be vendored in `pylibs/` (not committed). Either way the gate fails
+unless it is the version that `requirements.txt` pins.
 
 Lean setup, once per machine: install elan (https://github.com/leanprover/elan),
 then fetch the pinned Lean 4.37.0 and the prebuilt Mathlib v4.37.0 (several GB):
@@ -84,7 +94,8 @@ iteration; any fix resets proved=false and forces a full reprove.
 Claims their file expects to be refuted are findings, not bugs. Run:
 `python3 verify_loop.py` (exit 0 = PASS). It finds every claim set, process
 model and Lean file in the repo; a Lean file must be registered at the top of
-verify_loop.py, hold no axioms and match the claims it was generated from. Lean
+verify_loop.py, hold no axioms and match the claims it was generated from, and
+every claim file must have one. Lean
 itself lists the axioms of every declaration, so a comment trick that hides an
 `axiom` or a `sorry` from a source scan does not pass. That list is made inside
 the file's own Lean run, so a file written to cheat can still forge it: read any

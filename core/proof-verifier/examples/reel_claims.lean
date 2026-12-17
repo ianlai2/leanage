@@ -84,7 +84,7 @@ theorem rpm_formula_monotonic (cpm1 : ℝ) (cpm2 : ℝ) (apv : ℝ) (geo : ℝ) 
 -- Claim: scanner_weights_sum: Payout weights sum to 1 (score is convex combination, bounded by component max)
 -- Z3 verdict: PROVED (from stated premises)
 -- Empirical status: NOT_APPLICABLE (pure definition/conditional math) | decision_ready=True | load-bearing: []
-theorem scanner_weights_sum (score : ℝ) : ((((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 0.05) : ℝ) = 1)) → (((((((0.4 + 0.2) + 0.15) + 0.1) + 0.1) + 0.05) : ℝ) = 1) := by
+theorem scanner_weights_sum (score : ℝ) : ((((((((0.40 + 0.20) + 0.15) + 0.10) + 0.10) + 0.05) : ℝ) = 1)) → (((((((0.40 + 0.20) + 0.15) + 0.10) + 0.10) + 0.05) : ℝ) = 1) := by
   intro h1
   first
     | (omega; done)

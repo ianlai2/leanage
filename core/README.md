@@ -23,8 +23,10 @@ gate_pass_implies_clean, fix_forces_reprove.
    claims against outcomes — false-pass rate is the real error rate.
 2. Process layer: state machines (states, transitions, invariants,
    safety, reachability, deadlock) checked by proof_verifier.py process.
-3. Encoder faithfulness: DSL semantics = Lean semantics, proved by
-   induction (faithfulness.lean) + differential conformance tests.
+3. Encoder faithfulness: proved by induction (faithfulness.lean) for a model
+   of the encoder with reals and propositions. The Python encoder itself, and
+   `Int`, `**` and `%`, rest on conformance tests: random expressions that
+   Python, Z3 and Lean must read alike.
 4. Hunt layer: tamper controls (false theorem must be rejected),
    negative controls, invariant violation injection.
 5. Gate: server/CLI computed, never self-reported by the agent being

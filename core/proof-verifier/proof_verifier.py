@@ -23,15 +23,18 @@ Three layers:
 3. LEAN OUTPUT: generated .lean files are checkable with `lean` once a
    toolchain is installed; until then Z3 + step checker is the kernel.
 
-Claim DSL expressions are Python-like: variables, + - * / **, comparisons,
-and/or/not, implies(a,b). Types declared per variable: Real/Int/Bool.
+Claim DSL expressions are Python-like: variables, + - * / ** %, comparisons,
+and/or/not, implies(a,b), iff(a,b). Types declared per variable: Real/Int/Bool.
+Z3 and Lean must read an expression alike, so whatever they could read in two
+ways is refused: Int mixed with Real, dividing an Int, an exponent that is not a
+bare whole literal, and % by anything but a positive whole literal.
 
 Usage:
   python3 proof_verifier.py check examples/reel_claims.json
   python3 proof_verifier.py encode examples/reel_claims.json --out out.lean
   python3 proof_verifier.py process examples/audit_process.json
 """
-import argparse, ast, datetime, json, operator, os, re, sys
+import argparse, ast, datetime, json, keyword, operator, os, re, sys
 from fractions import Fraction
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pylibs"))
 import z3
@@ -43,27 +46,45 @@ NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")  # claim ids and variables are writ
 SORTS = {"Real": z3.Real, "Int": z3.Int, "Bool": z3.Bool}
 COMPARE = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt,
            ast.GtE: operator.ge, ast.Eq: operator.eq, ast.NotEq: operator.ne}
+NUMBER = re.compile(r"[0-9]+(\.[0-9]+)?")
 ARITH = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
          ast.Div: operator.truediv, ast.Mod: operator.mod}
 BAD_INPUT = (ValueError, SyntaxError, KeyError, TypeError, AttributeError, RecursionError, z3.Z3Exception)
+
+def _parse(expr):
+    """The syntax tree of an expression. Python rounds a decimal as it reads it,
+    so each number also keeps its own text, in `kind`."""
+    tree = ast.parse(expr, mode="eval")
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and not isinstance(n.value, bool):
+            n.kind = ast.get_source_segment(expr, n) or ""
+            if not NUMBER.fullmatch(n.kind):
+                raise ValueError(f"write {n.kind} as a plain decimal number")
+    return tree
+
+def _whole(n):
+    """The value of a bare whole literal, else None."""
+    return int(n.kind) if isinstance(n, ast.Constant) and n.kind and n.kind.isdigit() else None
 
 def _call(n, name, args):
     return (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == name
             and len(n.args) == args and not n.keywords)
 
 class Encoder:
-    """Numeric constants stay exact fractions until they meet a variable, so
-    0.1 + 0.2 == 0.3 holds here as it does over Lean's reals."""
+    """A number's sort follows from how it is written, never from its value, as
+    in Lean: whole literals fit Int and Real, and anything with a decimal point
+    or a division is Real. Whole constants are Python ints until they meet
+    something with a sort."""
     def __init__(self, variables):
         self.vars = {}
         for name, typ in variables.items():
-            if not NAME.fullmatch(name) or name in ("implies", "iff"):
+            if not NAME.fullmatch(name) or name in ("implies", "iff") or keyword.iskeyword(name):
                 raise ValueError(f"bad variable name {name!r}")
             if typ not in SORTS:
                 raise ValueError(f"unknown type {typ!r} for {name}")
             self.vars[name] = SORTS[typ](name)
     def enc(self, expr):
-        return self._truth(self._node(ast.parse(expr, mode="eval").body))
+        return self._truth(self._node(_parse(expr).body))
     @staticmethod
     def _truth(v):
         if not isinstance(v, z3.BoolRef):
@@ -72,36 +93,41 @@ class Encoder:
     @staticmethod
     def _numbers(l, r):
         for v in (l, r):
-            if not isinstance(v, (Fraction, z3.ArithRef)):
+            if not isinstance(v, (int, z3.ArithRef)):
                 raise ValueError("a true/false value is used where a number is needed")
-        def lift(v, other):
-            if not isinstance(v, Fraction): return v
-            if isinstance(other, z3.ArithRef) and other.is_int() and v.denominator == 1:
-                return z3.IntVal(v.numerator)
-            return z3.RealVal(str(v))
-        if isinstance(l, Fraction) and isinstance(r, Fraction): return l, r
-        return lift(l, r), lift(r, l)
+        if isinstance(l, int) and isinstance(r, int): return l, r
+        if isinstance(l, int): return (z3.IntVal if r.is_int() else z3.RealVal)(l), r
+        if isinstance(r, int): return l, (z3.IntVal if l.is_int() else z3.RealVal)(r)
+        if l.is_int() != r.is_int():
+            raise ValueError("Int and Real do not mix; declare the variables Real")
+        return l, r
     def _node(self, n):
         if isinstance(n, ast.Constant):
             if isinstance(n.value, bool): return z3.BoolVal(n.value)
-            if isinstance(n.value, (int, float)): return Fraction(repr(n.value))
-            raise ValueError(f"unsupported constant {n.value!r}")
+            whole = _whole(n)
+            return z3.RealVal(str(Fraction(n.kind))) if whole is None else whole
         if isinstance(n, ast.Name):
             if n.id not in self.vars: raise ValueError(f"undeclared variable {n.id!r}")
             return self.vars[n.id]
         if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow):
-            base, exp = self._node(n.left), self._node(n.right)
-            if not isinstance(exp, Fraction) or exp.denominator != 1 or not 0 <= exp <= MAX_EXPONENT:
-                raise ValueError(f"an exponent must be a whole number from 0 to {MAX_EXPONENT}")
-            out = Fraction(1)
-            for _ in range(int(exp)):
+            base, exp = self._node(n.left), _whole(n.right)
+            if exp is None or exp > MAX_EXPONENT:
+                raise ValueError(f"an exponent must be a whole literal from 0 to {MAX_EXPONENT}")
+            out = 1
+            for _ in range(exp):
                 l, r = self._numbers(out, base)
                 out = l * r
             return out
         if isinstance(n, ast.BinOp) and type(n.op) in ARITH:
             l, r = self._numbers(self._node(n.left), self._node(n.right))
-            if isinstance(r, Fraction) and isinstance(n.op, (ast.Div, ast.Mod)) and r == 0:
-                raise ValueError("division by the constant zero")
+            if isinstance(n.op, ast.Mod) and not (isinstance(l, z3.ArithRef) and l.is_int() and _whole(n.right)):
+                raise ValueError("% needs an Int on its left and a positive whole literal on its right")
+            if isinstance(n.op, ast.Div):
+                if any(isinstance(v, z3.ArithRef) and v.is_int() for v in (l, r)):
+                    raise ValueError("dividing an Int is ambiguous; declare the variables Real")
+                l, r = (z3.RealVal(v) if isinstance(v, int) else v for v in (l, r))
+                if z3.is_true(z3.simplify(r == 0)):
+                    raise ValueError("division by the constant zero")
             return ARITH[type(n.op)](l, r)
         if isinstance(n, ast.UnaryOp):
             v = self._node(n.operand)
@@ -143,7 +169,7 @@ def _equivalent(enc, a, b):
     return s.check() != z3.sat
 
 def _same_expr(a, b):
-    return ast.dump(ast.parse(a, mode="eval")) == ast.dump(ast.parse(b, mode="eval"))
+    return ast.dump(_parse(a)) == ast.dump(_parse(b))
 
 def _premise_ids(premises):
     return [p.get("id", f"p{i}") for i, p in enumerate(premises)]
@@ -185,7 +211,7 @@ def _definition_parts(expr):
             yield n.args[0], n.args[1]
         else:
             raise ValueError("non-equality premise tagged definition")
-    yield from parts(ast.parse(expr, mode="eval").body)
+    yield from parts(_parse(expr).body)
 
 def _names(node):
     return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} - {"implies", "iff"}
@@ -194,7 +220,7 @@ def _is_constant(enc, node):
     """Whether an expression has the same value whatever its variables are
     (10, or 10 + 0*y). Undecided counts as constant."""
     here = enc._node(node)
-    if isinstance(here, Fraction): return True
+    if isinstance(here, int): return True
     fresh = [(v, z3.FreshConst(v.sort())) for v in enc.vars.values()]
     s = _solver(); s.add(here != z3.substitute(here, *fresh))
     return s.check() != z3.sat
@@ -409,6 +435,8 @@ def claim_problems(claim, result):
     want = claim.get("expect")
     if not isinstance(want, dict) or set(want) != {"logic", "decision_ready"}:
         return [f"{claim.get('id')}: no expected result (logic, decision_ready)"]
+    if want["logic"] not in ("proved", "not_entailed") or not isinstance(want["decision_ready"], bool):
+        return [f"{claim.get('id')}: expected result must be proved or not_entailed, and true or false"]
     got = {"logic": result["logic_status"], "decision_ready": result["decision_ready"]}
     return [f"{claim['id']}: {k} is {got[k]}, expected {want[k]}" for k in want if got[k] != want[k]]
 
@@ -543,12 +571,23 @@ def check_process(proc):
 
 # ---------- Lean encoder ----------
 LEAN_TYPE = {"Real": "ℝ", "Int": "ℤ", "Bool": "Prop"}
+LEAN_KEYWORDS = set("""_ abbrev at attribute axiom by calc class def deriving do elab else end example
+    export extends forall fun have if import in include inductive infix infixl infixr instance lemma let
+    local macro match mutual namespace notation omit open partial postfix prefix private protected
+    public rec return scoped section set_option show structure suffices syntax termination_by then
+    theorem unsafe universe unless variable where""".split())
+def _lean_name(name):
+    return f"«{name}»" if name in LEAN_KEYWORDS else name
+def _is_truth(n):
+    """Whether an expression without variables is a true/false value, not a number."""
+    return (isinstance(n, (ast.BoolOp, ast.Compare, ast.Call)) or isinstance(n, ast.Constant) and isinstance(n.value, bool)
+            or isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not))
 def to_lean_expr(expr):
-    """AST-based DSL -> Lean 4 expression translation."""
+    """AST-based DSL -> Lean 4 expression translation, for an expression that
+    Encoder accepts: the refusals there are what makes this reading the same."""
     def node(n):
-        if isinstance(n, ast.Constant):
-            return "True" if n.value is True else "False" if n.value is False else repr(n.value)
-        if isinstance(n, ast.Name): return n.id
+        if isinstance(n, ast.Constant): return n.kind or str(n.value)
+        if isinstance(n, ast.Name): return _lean_name(n.id)
         if isinstance(n, ast.BinOp):
             op = {ast.Add:"+",ast.Sub:"-",ast.Mult:"*",ast.Div:"/",ast.Pow:"^",ast.Mod:"%"}[type(n.op)]
             return f"({node(n.left)} {op} {node(n.right)})"
@@ -563,7 +602,7 @@ def to_lean_expr(expr):
             for op, comp in zip(n.ops, n.comparators):
                 sym = {ast.Lt:"<",ast.LtE:"≤",ast.Gt:">",ast.GtE:"≥",ast.Eq:"=",ast.NotEq:"≠"}[type(op)]
                 left = node(l)
-                if not _names(l) | _names(comp):  # bare decimals would default to Float, not the reals
+                if not _names(l) | _names(comp) and not _is_truth(l):  # bare decimals would default to Float, not the reals
                     left = f"({left} : ℝ)"
                 parts.append(f"({left} {sym} {node(comp)})"); l = comp
             return parts[0] if len(parts) == 1 else "(" + " ∧ ".join(parts) + ")"
@@ -572,7 +611,7 @@ def to_lean_expr(expr):
         if isinstance(n, ast.Call) and n.func.id == "iff":
             return f"({node(n.args[0])} ↔ {node(n.args[1])})"
         raise ValueError(f"unsupported: {ast.dump(n)}")
-    return node(ast.parse(expr, mode="eval").body)
+    return node(_parse(expr).body)
 def _comment(text):
     """One line of Lean comment: no line break may end it early."""
     return " ".join(str(text).split())
@@ -593,7 +632,7 @@ def encode_lean(doc):
                      f" | decision_ready={result['decision_ready']}"
                      f" | load-bearing: {result['premise_audit']['load_bearing']}")
         vs = claim.get("variables", {})
-        binders = " ".join(f"({v} : {LEAN_TYPE[t]})" for v, t in vs.items())
+        binders = " ".join(f"({_lean_name(v)} : {LEAN_TYPE[t]})" for v, t in vs.items())
         audit_rows = {r["id"]: r for r in result["premise_audit"]["premises"]}
         for prem in claim.get("premises", []):
             if prem.get("kind") != "definition":
@@ -609,7 +648,7 @@ def encode_lean(doc):
         if verdict.startswith("PROVED"):
             n = len(claim.get("premises", []))
             intros = " ".join(f"h{i+1}" for i in range(n))
-            lines.append(f"theorem {claim['id']} {binders} : {stmt} := by")
+            lines.append(f"theorem {_lean_name(claim['id'])} {binders} : {stmt} := by")
             if n: lines.append(f"  intro {intros}")
             def conjuncts(expr):
                 n = ast.parse(expr, mode="eval").body
@@ -643,7 +682,7 @@ def encode_lean(doc):
                     lines.append(f"    | ((rcases h{i+1} with ⟨{rfls}⟩; norm_num); done)")
             lines.append("    | (aesop; done)")
             lines.append("    | (grind; done)")
-            lines.append(f"#print axioms {claim['id']}")
+            lines.append(f"#print axioms {_lean_name(claim['id'])}")
         else:
             lines.append(f"-- NOT ENTAILED. Countermodel: {result.get('countermodel', {})}")
             lines.append(f"-- No proof exists from these premises; statement kept as obligation:")
