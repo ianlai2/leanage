@@ -120,18 +120,97 @@
    }
   },
   {
-   "conclusion": "0.50*9.5 + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*7.5 + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5",
-   "expect": {"logic": "proved", "decision_ready": true}, "id": "youtube_top_given_priors",
+   "conclusion": "0.50*payout_yt + 0.20*evidence_yt + 0.10*gap_yt + 0.10*scale_yt + 0.05*access_yt + 0.05*speed_yt > 0.50*payout_fb + 0.20*evidence_fb + 0.10*gap_fb + 0.10*scale_fb + 0.05*access_fb + 0.05*speed_fb",
+   "expect": {"logic": "proved", "decision_ready": false}, "id": "youtube_top_given_priors",
    "premises": [
     {
-     "id": "seed",
-     "expr": "0.50*9.5 + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*7.5 + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5",
+     "expr": "payout_yt == 9.5",
+     "id": "payout_yt",
      "kind": "assumption",
-     "source": "seeded components; arithmetic check"
+     "source": "Ian's estimated payout ceiling for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "evidence_yt == 5.0",
+     "id": "evidence_yt",
+     "kind": "assumption",
+     "source": "Ian's estimated evidence score (neutral 5 = no observations yet) for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "gap_yt == 6",
+     "id": "gap_yt",
+     "kind": "assumption",
+     "source": "Ian's estimated supply gap for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "scale_yt == 10",
+     "id": "scale_yt",
+     "kind": "assumption",
+     "source": "Ian's estimated scalability for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "access_yt == 7",
+     "id": "access_yt",
+     "kind": "assumption",
+     "source": "Ian's estimated access for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "speed_yt == 5",
+     "id": "speed_yt",
+     "kind": "assumption",
+     "source": "Ian's estimated speed to first payout for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "payout_fb == 7.5",
+     "id": "payout_fb",
+     "kind": "assumption",
+     "source": "Ian's estimated payout ceiling for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "evidence_fb == 5.0",
+     "id": "evidence_fb",
+     "kind": "assumption",
+     "source": "Ian's estimated evidence score (neutral 5 = no observations yet) for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "gap_fb == 8",
+     "id": "gap_fb",
+     "kind": "assumption",
+     "source": "Ian's estimated supply gap for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "scale_fb == 8",
+     "id": "scale_fb",
+     "kind": "assumption",
+     "source": "Ian's estimated scalability for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "access_fb == 5",
+     "id": "access_fb",
+     "kind": "assumption",
+     "source": "Ian's estimated access for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
+    },
+    {
+     "expr": "speed_fb == 5",
+     "id": "speed_fb",
+     "kind": "assumption",
+     "source": "Ian's estimated speed to first payout for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured"
     }
    ],
-   "statement": "Given the seeded component values, YouTube long-form outscores Facebook long-form",
-   "variables": {}
+   "statement": "If Ian's estimated component scores hold, YouTube long-form outscores Facebook long-form",
+   "variables": {
+    "access_fb": "Real",
+    "access_yt": "Real",
+    "evidence_fb": "Real",
+    "evidence_yt": "Real",
+    "gap_fb": "Real",
+    "gap_yt": "Real",
+    "payout_fb": "Real",
+    "payout_yt": "Real",
+    "scale_fb": "Real",
+    "scale_yt": "Real",
+    "speed_fb": "Real",
+    "speed_yt": "Real"
+   }
   },
   {
    "conclusion": "0.50*payout_yt + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*payout_fb + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5",

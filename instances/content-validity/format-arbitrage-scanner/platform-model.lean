@@ -115,19 +115,41 @@ theorem share_concentration (s1 : ℝ) (s2 : ℝ) : (((s1 > s2) ∧ (s2 > 0))) �
     | (grind; done)
 #print axioms share_concentration
 
--- Claim: youtube_top_given_priors: Given the seeded component values, YouTube long-form outscores Facebook long-form
--- Z3 verdict: PROVED (from stated premises)
--- Empirical status: NOT_APPLICABLE (pure definition/conditional math) | decision_ready=True | load-bearing: []
--- premise seed [assumption, grade F, load_bearing=False] (seeded components; arithmetic check): 0.50*9.5 + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*7.5 + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5
+-- Claim: youtube_top_given_priors: If Ian's estimated component scores hold, YouTube long-form outscores Facebook long-form
+-- Z3 verdict: PROVED (from stated premises); empirical: ASSUMPTION_DEPENDENT — CONDITIONAL ONLY
+-- Empirical status: ASSUMPTION_DEPENDENT | decision_ready=False | load-bearing: ['payout_yt', 'evidence_yt', 'gap_yt', 'scale_yt', 'access_yt', 'speed_yt', 'payout_fb', 'evidence_fb', 'gap_fb', 'scale_fb', 'access_fb', 'speed_fb']
+-- premise payout_yt [assumption, grade F, load_bearing=True] (Ian's estimated payout ceiling for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured): payout_yt == 9.5
 --   audit issue: assumption: no evidence supplied
-theorem youtube_top_given_priors  : (((((((((0.50 * 9.5) + (0.20 * 5)) + (0.10 * 6)) + (0.10 * 10)) + (0.05 * 7)) + (0.05 * 5)) : ℝ) > ((((((0.50 * 7.5) + (0.20 * 5)) + (0.10 * 8)) + (0.10 * 8)) + (0.05 * 5)) + (0.05 * 5)))) → ((((((((0.50 * 9.5) + (0.20 * 5)) + (0.10 * 6)) + (0.10 * 10)) + (0.05 * 7)) + (0.05 * 5)) : ℝ) > ((((((0.50 * 7.5) + (0.20 * 5)) + (0.10 * 8)) + (0.10 * 8)) + (0.05 * 5)) + (0.05 * 5))) := by
-  intro h1
+-- premise evidence_yt [assumption, grade F, load_bearing=True] (Ian's estimated evidence score (neutral 5 = no observations yet) for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured): evidence_yt == 5.0
+--   audit issue: assumption: no evidence supplied
+-- premise gap_yt [assumption, grade F, load_bearing=True] (Ian's estimated supply gap for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured): gap_yt == 6
+--   audit issue: assumption: no evidence supplied
+-- premise scale_yt [assumption, grade F, load_bearing=True] (Ian's estimated scalability for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured): scale_yt == 10
+--   audit issue: assumption: no evidence supplied
+-- premise access_yt [assumption, grade F, load_bearing=True] (Ian's estimated access for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured): access_yt == 7
+--   audit issue: assumption: no evidence supplied
+-- premise speed_yt [assumption, grade F, load_bearing=True] (Ian's estimated speed to first payout for YouTube long-form, seeded in scanner.py PLATFORM_MODEL; not measured): speed_yt == 5
+--   audit issue: assumption: no evidence supplied
+-- premise payout_fb [assumption, grade F, load_bearing=True] (Ian's estimated payout ceiling for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured): payout_fb == 7.5
+--   audit issue: assumption: no evidence supplied
+-- premise evidence_fb [assumption, grade F, load_bearing=True] (Ian's estimated evidence score (neutral 5 = no observations yet) for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured): evidence_fb == 5.0
+--   audit issue: assumption: no evidence supplied
+-- premise gap_fb [assumption, grade F, load_bearing=True] (Ian's estimated supply gap for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured): gap_fb == 8
+--   audit issue: assumption: no evidence supplied
+-- premise scale_fb [assumption, grade F, load_bearing=True] (Ian's estimated scalability for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured): scale_fb == 8
+--   audit issue: assumption: no evidence supplied
+-- premise access_fb [assumption, grade F, load_bearing=True] (Ian's estimated access for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured): access_fb == 5
+--   audit issue: assumption: no evidence supplied
+-- premise speed_fb [assumption, grade F, load_bearing=True] (Ian's estimated speed to first payout for Facebook long-form, seeded in scanner.py PLATFORM_MODEL; not measured): speed_fb == 5
+--   audit issue: assumption: no evidence supplied
+theorem youtube_top_given_priors (access_fb : ℝ) (access_yt : ℝ) (evidence_fb : ℝ) (evidence_yt : ℝ) (gap_fb : ℝ) (gap_yt : ℝ) (payout_fb : ℝ) (payout_yt : ℝ) (scale_fb : ℝ) (scale_yt : ℝ) (speed_fb : ℝ) (speed_yt : ℝ) : ((payout_yt = 9.5)) → ((evidence_yt = 5.0)) → ((gap_yt = 6)) → ((scale_yt = 10)) → ((access_yt = 7)) → ((speed_yt = 5)) → ((payout_fb = 7.5)) → ((evidence_fb = 5.0)) → ((gap_fb = 8)) → ((scale_fb = 8)) → ((access_fb = 5)) → ((speed_fb = 5)) → (((((((0.50 * payout_yt) + (0.20 * evidence_yt)) + (0.10 * gap_yt)) + (0.10 * scale_yt)) + (0.05 * access_yt)) + (0.05 * speed_yt)) > ((((((0.50 * payout_fb) + (0.20 * evidence_fb)) + (0.10 * gap_fb)) + (0.10 * scale_fb)) + (0.05 * access_fb)) + (0.05 * speed_fb))) := by
+  intro h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12
   first
     | (omega; done)
     | (norm_num; done)
-    | (linarith [h1]; done)
-    | (constructor <;> linarith [h1]; done)
-    | (nlinarith [h1]; done)
+    | (linarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]; done)
+    | (constructor <;> linarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]; done)
+    | (nlinarith [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]; done)
     | (aesop; done)
     | (grind; done)
 #print axioms youtube_top_given_priors
