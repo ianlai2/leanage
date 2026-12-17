@@ -1,0 +1,75 @@
+name: lean-verify
+
+# Runs the whole verification gate, Lean included: Lean 4.37.0 and the
+# prebuilt Mathlib v4.37.0 pinned in core/proof-verifier/lean-project.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: "1"
+      PV: core/proof-verifier
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the pinned Z3
+        run: pip install -r $PV/requirements.txt
+
+      - name: Z3-only tests
+        run: |
+          python $PV/test_false_passes.py
+          python $PV/test_anti_theater.py
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache the Lean project's build folder
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PV }}/lean-project/.lake
+          key: lake-${{ hashFiles('core/proof-verifier/lean-project/lakefile.lean', 'core/proof-verifier/lean-project/lean-toolchain', 'core/proof-verifier/lean-project/lake-manifest.json') }}
+
+      - name: Fetch Mathlib and its prebuilt cache
+        working-directory: ${{ env.PV }}/lean-project
+        run: |
+          if [ ! -f lake-manifest.json ]; then
+            echo "::warning::lake-manifest.json is not committed yet; resolving it now (see the lake-manifest artifact)"
+            lake update
+          fi
+          lake exe cache get
+
+      - name: Keep the resolved manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: lake-manifest
+          path: ${{ env.PV }}/lean-project/lake-manifest.json
+
+      - name: Verification gate
+        run: python $PV/verify_loop.py
+
+      - name: Workflow tests (Lean)
+        if: always()
+        run: python $PV/test_workflow.py
+
+      - name: Encoder conformance (Python, Z3, Lean)
+        if: always()
+        run: python $PV/test_encoder_conformance.py
+
+      - name: Mutation test, encoder (at least 20 planted bugs caught)
+        if: always()
+        run: python $PV/mutation_test.py enc --min-caught 20
