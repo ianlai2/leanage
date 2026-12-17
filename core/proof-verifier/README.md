@@ -86,7 +86,9 @@ Claims their file expects to be refuted are findings, not bugs. Run:
 model and Lean file in the repo; a Lean file must be registered at the top of
 verify_loop.py, hold no axioms and match the claims it was generated from. Lean
 itself lists the axioms of every declaration, so a comment trick that hides an
-`axiom` or a `sorry` from a source scan does not pass. A missing Lean toolchain
-fails the gate. Loop safety proved in faithfulness.lean
+`axiom` or a `sorry` from a source scan does not pass. That list is made inside
+the file's own Lean run, so a file written to cheat can still forge it: read any
+new handwritten Lean file yourself before you register it. A missing Lean
+toolchain fails the gate. Loop safety proved in faithfulness.lean
 (`gate_pass_implies_clean`, `fix_forces_reprove`) and modeled in
 verify_loop_process.json (PROCESS VERIFIED).
