@@ -5,7 +5,7 @@ and a tampered proof must be rejected."""
 import atexit, json, os, shutil, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proof_verifier import check_claim, check_process, encode_lean
-from verify_loop import lean_check
+from verify_loop import HANDWRITTEN, lean_audit, lean_check, lean_output_bugs
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 TMP = tempfile.mkdtemp(); atexit.register(shutil.rmtree, TMP, ignore_errors=True)
@@ -52,11 +52,24 @@ record("lean file flags refuted claim as sorry obligation (not proved)",
 
 # 4. tamper control: hand-written false theorem must be REJECTED by Lean kernel
 tampered = write("workflow_tamper.lean",
-  "import Mathlib.Data.Real.Basic\nimport Mathlib.Tactic.Linarith\n"
+  "import Mathlib.Basic.Real.Basic\nimport Mathlib.Tactic.Linarith\n"
   "theorem tampered (x : ℝ) : x > x + 1 := by linarith\n")
 ok, out = lean_check(tampered)
 # rejected by the proof itself, not by a missing tool or import
 record("lean kernel rejects tampered/false proof", not ok and "linarith failed" in out)
+
+# 4b. axioms and sorry hidden from a source scan: Lean's own list must show them
+def audited(name, body):
+    ok, out = lean_audit(write(name, "import Mathlib.Basic.Real.Basic\nset_option warn.sorry false\n" + body))
+    return ok, out, lean_output_bugs(next(iter(HANDWRITTEN)), out)
+ok, out, bugs = audited("audit_clean.lean", "theorem fine : (1 : ℝ) = 1 := rfl\n")
+record("axiom audit accepts an honest proof", ok and "'fine' depends" in out and not bugs, str(bugs))
+ok, out, bugs = audited("audit_sorry.lean", "-- /-\ntheorem bad' : (1 : ℝ) = 2 := by sorry\n-- -/\n")
+record("axiom audit finds a hidden sorry", ok and any("sorryAx" in b for b in bugs), str(bugs))
+ok, out, bugs = audited("audit_axiom.lean", "-- /-\naxiom cheat : False\ntheorem bad : (1 : ℝ) = 2 := cheat.elim\n-- -/\n")
+record("axiom audit finds a hidden axiom", ok and any("bad rests on cheat" in b for b in bugs), str(bugs))
+ok, out, bugs = audited("audit_exit.lean", "theorem bad : (1 : ℝ) = 2 := by sorry\n#exit\n")
+record("a file cannot stop Lean before the audit", not ok and "did not run" in out, out.strip()[:200])
 
 # 5. existing artifacts still check
 for name, path in [("reel claims", os.path.join(REPO,"core/proof-verifier/examples/reel_claims.lean")),

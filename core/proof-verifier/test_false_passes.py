@@ -99,7 +99,7 @@ def no_code_runs():
 check("process expressions cannot run code", no_code_runs)
 
 # --- what the Lean kernel says about axioms ---
-from verify_loop import lean_output_bugs
+from verify_loop import lean_output_bugs, lean_code
 GEN, HAND = "core/proof-verifier/examples/reel_claims.lean", "core/proof-verifier/faithfulness.lean"
 def says(path, name, axioms): return lean_output_bugs(path, f"'{name}' depends on axioms: [{axioms}]\n")
 check("Lean's own axioms are allowed", lambda: says(GEN, "t", "propext, Classical.choice, Quot.sound") == []
@@ -108,6 +108,9 @@ check("sorryAx under a theorem is a bug", lambda: says(GEN, "t", "propext, sorry
 check("sorryAx under a refuted claim's obligation is expected", lambda: says(GEN, "t_obligation", "sorryAx") == [])
 check("an obligation may not add other axioms", lambda: says(GEN, "t_obligation", "sorryAx, cheat"))
 check("sorryAx in a handwritten proof is a bug", lambda: says(HAND, "t_obligation", "sorryAx"))
+check("an empty axiom list is clean", lambda: says(HAND, "t", "") == [])
+check("a name with a prime is read", lambda: says(HAND, "t'", "sorryAx"))
+check("comment markers inside a line comment hide nothing", lambda: "sorry" in lean_code("-- /-\ntheorem t : False := sorry\n-- -/\n"))
 check("an extra axiom in a wrapped list is a bug", lambda: "cheat" in says(GEN, "t", "propext,\n Classical.choice,\n cheat")[0])
 
 # --- the gate, on a copy of this repo, with Lean and the sub-scripts assumed to pass ---
@@ -115,7 +118,7 @@ GATE = r"""
 import sys
 sys.path.insert(0, sys.argv[1])
 import verify_loop as L
-L.lean_check = lambda p: (True, "")
+L.lean_audit = lambda p: (True, "")
 class OK: returncode = 0; stdout = stderr = ""
 L.subprocess.run = lambda *a, **k: OK()
 sys.argv = ["verify_loop.py"]

@@ -56,10 +56,15 @@ pure math with explicit hypotheses.
 `check` exits 1 on a malformed claim or a missed `expect`; `process` exits 1
 unless the process is verified.
 
-Z3 may be vendored in `pylibs/` (not committed). Lean 4.37 + Mathlib installed 2026-12-15
-(elan at ~/.elan, project in `lean-project/`). Check generated proofs:
+Z3 may be vendored in `pylibs/` (not committed).
+
+Lean setup, once per machine: install elan (https://github.com/leanprover/elan),
+then fetch the pinned Lean 4.37.0 and the prebuilt Mathlib v4.37.0 (several GB):
     export PATH="$HOME/.elan/bin:$PATH"
-    cd lean-project && lake env lean ../examples/reel_claims.lean
+    cd lean-project && lake exe cache get
+On Windows, clone to a short path: Mathlib's own paths are long. Check one
+generated file by hand with `lake env lean ../examples/reel_claims.lean`.
+
 Encoder emits real tactic proofs (grind/omega/norm_num/nlinarith/linarith)
 for Z3-proved claims; refuted claims are emitted as `sorry` obligations
 with the countermodel in comments — never as proved theorems.
@@ -79,7 +84,9 @@ iteration; any fix resets proved=false and forces a full reprove.
 Claims their file expects to be refuted are findings, not bugs. Run:
 `python3 verify_loop.py` (exit 0 = PASS). It finds every claim set, process
 model and Lean file in the repo; a Lean file must be registered at the top of
-verify_loop.py, hold no axioms and match the claims it was generated from. A
-missing Lean toolchain fails the gate. Loop safety proved in faithfulness.lean
+verify_loop.py, hold no axioms and match the claims it was generated from. Lean
+itself lists the axioms of every declaration, so a comment trick that hides an
+`axiom` or a `sorry` from a source scan does not pass. A missing Lean toolchain
+fails the gate. Loop safety proved in faithfulness.lean
 (`gate_pass_implies_clean`, `fix_forces_reprove`) and modeled in
 verify_loop_process.json (PROCESS VERIFIED).

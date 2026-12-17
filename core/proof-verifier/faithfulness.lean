@@ -1,4 +1,4 @@
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -201,29 +201,24 @@ theorem claim_faithful (renv : String → ℝ) (penv : String → Prop)
       (h (fun p hp => (encodeP_faithful renv penv p).mp (hprem p hp)))
 
 /-- The verification loop gate: PASS is reachable only from a state
-    where proofs check and the bug hunt found zero bugs. A fix resets
-    `proved` to false, forcing reprove before any pass. -/
+    where proofs check and the bug hunt found zero bugs. The gate sets
+    `passed` from this run alone, so an earlier pass cannot carry over.
+    A fix resets `proved` to false, forcing reprove before any pass. -/
 structure LoopState where
   proved : Bool
   bugs : Nat
   passed : Bool
 
 def gate (s : LoopState) : LoopState :=
-  if s.proved && s.bugs == 0 then { s with passed := true } else s
+  { s with passed := s.proved && s.bugs == 0 }
 
 def fix (s : LoopState) : LoopState :=
   { s with proved := false, passed := false }
 
 theorem gate_pass_implies_clean (s : LoopState) (h : (gate s).passed = true) :
-    s.proved = true ∧ s.bugs = 0 ∨ s.passed = true := by
-  unfold gate at h
-  split at h
-  · rename_i hc
-    simp only [Bool.and_eq_true, beq_iff_eq] at hc
-    exact Or.inl hc
-  · exact Or.inr h
+    s.proved = true ∧ s.bugs = 0 := by
+  simpa [gate] using h
 
 theorem fix_forces_reprove (s : LoopState) :
     (gate (fix s)).passed = false := by
-  unfold gate fix
-  simp
+  simp [gate, fix]

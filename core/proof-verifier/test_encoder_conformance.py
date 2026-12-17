@@ -28,7 +28,7 @@ def pexpr(d):
     return f"({pexpr(d-1)}) {k} ({pexpr(d-1)})"
 
 lines = ["import Mathlib.Tactic.Linarith", "import Mathlib.Tactic.NormNum",
-         "import Mathlib.Data.Real.Basic", "import Mathlib.Tactic.Tauto", ""]
+         "import Mathlib.Basic.Real.Basic", "import Mathlib.Tactic.Tauto", ""]
 n = 0
 for i in range(60):
     e = rexpr(3)

@@ -8,7 +8,7 @@ Any agent workflow that makes claims or follows a process can plug in.
 prove -> hunt bugs -> fix bugs -> reprove -> gate
 PASS only when proofs check AND zero bugs in the same iteration.
 Any fix forces full reprove. Gate theorems proved in faithfulness.lean:
-gate_pass_implies_clean, fix_forces_reprove, loop_no_pass_with_bugs.
+gate_pass_implies_clean, fix_forces_reprove.
 
 ## Layers
 1. Claim layer: structured claim JSON (variables, tagged premises

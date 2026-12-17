@@ -25,7 +25,7 @@ Stages:
 Usage: python3 verify_loop.py
 Exit 0 = PASS, 1 = FAIL (bugs remain / proofs broken).
 """
-import json, os, re, shutil, subprocess, sys
+import json, os, re, secrets, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 SCANNER = os.path.join(REPO, "instances", "content-validity", "format-arbitrage-scanner")
@@ -51,9 +51,34 @@ def lean_check(path):
     lake = shutil.which("lake", path=LEAN_ENV["PATH"])
     if lake is None:
         return False, "`lake` is not installed (see README: install elan)"
-    r = subprocess.run([lake, "env", "lean", path], cwd=PROJ, capture_output=True,
-                       text=True, encoding="utf-8", env=LEAN_ENV, timeout=600)
+    try:
+        r = subprocess.run([lake, "env", "lean", path], cwd=PROJ, capture_output=True,
+                           text=True, encoding="utf-8", env=LEAN_ENV, timeout=600)
+    except subprocess.TimeoutExpired:
+        return False, "Lean did not finish in 600 seconds (is the Mathlib cache installed? see README)"
     return r.returncode == 0, r.stdout + r.stderr
+
+# Appended to a Lean file: Lean itself lists what every declaration rests on.
+AXIOM_AUDIT = """
+open Lean Elab Command in
+run_cmd do
+  for (name, _) in (← getEnv).constants.map₂.toList do
+    logInfo s!"'{name}' depends on axioms: {(← liftCoreM (collectAxioms name)).toList}"
+  logInfo "NONCE"
+"""
+
+def lean_audit(path):
+    """lean_check, plus the axioms of every declaration. A source scan can be
+    fooled by comment markers; the closing mark, new on each run, shows that
+    the file did not stop Lean before the audit."""
+    nonce = secrets.token_hex(16)
+    with open(path, encoding="utf-8") as f: text = f.read()
+    with tempfile.TemporaryDirectory() as d:
+        copy = os.path.join(d, os.path.basename(path))
+        with open(copy, "w", encoding="utf-8") as f: f.write(text + AXIOM_AUDIT.replace("NONCE", nonce))
+        ok, out = lean_check(copy)
+    if ok and nonce not in out: return False, "the axiom audit did not run to its end"
+    return ok, out
 
 def read(path):
     with open(os.path.join(REPO, path), encoding="utf-8") as f:
@@ -75,7 +100,7 @@ def documents(key):
 
 def lean_code(text):
     """Lean source without its comments."""
-    return re.sub(r"--[^\n]*", "", re.sub(r"/-.*?-/", "", text, flags=re.S))
+    return re.sub(r"--[^\n]*|/-.*?-/", "", text, flags=re.S)
 
 def lean_source_bugs(path):
     """What is wrong with a Lean file before the kernel sees it."""
@@ -100,8 +125,8 @@ def lean_output_bugs(path, out):
     """Axioms the kernel reports beyond Lean's own. A refuted claim's obligation
     is the one place `sorry` may show."""
     bugs = []
-    for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", out):
-        extra = {a.strip() for a in axioms.split(",")} - STANDARD_AXIOMS
+    for name, axioms in re.findall(r"'(.+?)' depends on axioms: \[([^\]]*)\]", out):
+        extra = {a.strip() for a in axioms.split(",")} - STANDARD_AXIOMS - {""}
         if path in GENERATED and name.endswith("_obligation"): extra.discard("sorryAx")
         if extra: bugs.append(f"{path}: {name} rests on {', '.join(sorted(extra))}")
     return bugs
@@ -127,7 +152,7 @@ def stage_prove():
         if path not in GENERATED and path not in HANDWRITTEN:
             bugs.append(f"{path}: not registered in verify_loop.py, so nothing checks it"); continue
         found = lean_source_bugs(path)
-        ok, out = lean_check(os.path.join(REPO, path))
+        ok, out = lean_audit(os.path.join(REPO, path))
         if not ok:
             found.append(f"{path}: Lean check failed: {' '.join(out.split())[:300]}")
         found += lean_output_bugs(path, out)
