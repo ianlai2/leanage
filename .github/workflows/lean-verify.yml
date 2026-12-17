@@ -52,6 +52,9 @@ jobs:
             lake update
           fi
           lake exe cache get
+          if git ls-files --error-unmatch lake-manifest.json >/dev/null 2>&1; then
+            git diff --exit-code lake-manifest.json || { echo "::error::lake changed the committed lake-manifest.json"; exit 1; }
+          fi
 
       - name: Keep the resolved manifest
         uses: actions/upload-artifact@v4
