@@ -24,21 +24,25 @@ including the generated Lean file header.
    generated file ends theorems with `#print axioms`; anything beyond
    Lean's standard axioms (propext, Classical.choice, Quot.sound) —
    especially `sorryAx` — is visible in the check output.
-2. **Ablation, not premise counting.** A premise is *load-bearing* if
-   removing it breaks entailment (Z3 re-check per premise). Only
-   load-bearing premises gate the verdict; redundant weak premises are
+2. **Ablation, not premise counting.** The *load-bearing* premises are a
+   minimal set that still proves the conclusion, found by dropping the
+   weakest first (Z3 re-check per drop), so stating one assumption twice
+   does not make both copies look redundant. Only load-bearing premises
+   gate the verdict; redundant weak premises are
    reported but do not downgrade, and a long premise list cannot hide
    the one weak premise doing all the work. The weakest load-bearing
    grade is the claim's empirical grade (weakest link, never averaged).
 3. **Evidence is a record, not a string.** A load-bearing evidence
    premise needs: source + locator (URL/id), observed_at, scope
    (population/conditions it covers), method, confidence 0..1
-   (>= gate, default 0.8), and expires_at where the fact can rot.
+   (>= gate, 0.8; a claim may raise it, never lower it), and expires_at where the fact can rot.
    Missing fields grade C/D and block decision-ready. Expired evidence
    blocks. A bare "YouTube docs" source grades D.
 4. **Definitions can't smuggle.** A `definition` premise may only
-   stipulate equality/iff. An inequality or implication tagged
-   definition grades F — that is an empirical claim wearing a costume.
+   name one new variable by an expression over others (equality/iff). An
+   inequality, an implication, a number or truth value pinned to a
+   variable, a second definition of the same variable, or a circular one
+   grades F — that is an empirical claim wearing a costume.
 5. **No false precision.** Estimates must carry uncertainty or be
    stated as intervals; a point equality (`rpm == 12.0`) without
    uncertainty is flagged. Prefer interval premises (`8 <= rpm <= 16`)
@@ -53,7 +57,8 @@ including the generated Lean file header.
 7. **Conditional math is labeled, not punished.** Pure math with
    explicit hypotheses (`claim_type: conditional_math`) is
    decision-ready *as math*. Relabeling an evidence premise as
-   conditional math is detected and rejected.
+   conditional math is detected and rejected, and so is a hypothesis that
+   restates the conclusion.
 8. **Consistency + countermodels.** Contradictory premises (ex falso)
    are flagged vacuous. Non-entailed claims return concrete
    countermodels and become `sorry` obligations in Lean — never
@@ -75,7 +80,7 @@ accuracy (premises match reality). The system scores itself:
   gate is theater regardless of proof count.
 - **Seeded controls**: known-false claims, tampered proofs, and
   definition-smuggling attempts must be caught (test_anti_theater.py,
-  test_workflow.py tamper control) in the hunt stage of every loop
+  test_false_passes.py, test_workflow.py tamper control) in the hunt stage of every loop
   iteration. A verifier that has never caught anything is not verified.
 - **Sensitivity / break-even**: for load-bearing numeric premises,
   report how far the premise can move before the conclusion flips.

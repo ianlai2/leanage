@@ -4,11 +4,11 @@ Random expressions -> evaluate DSL in Python -> generate Lean theorem
 asserting encoded expression equals that value / truth -> Lean kernel
 checks all of them. Catches Python-side translation bugs the abstract
 faithfulness proof cannot see."""
-import os, random, re, subprocess, sys
+import os, random, re, sys, tempfile
 from fractions import Fraction
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proof_verifier import to_lean_expr
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+from verify_loop import lean_check
 
 random.seed(20261215)
 VARS = {"x": 3.0, "y": -1.5, "z": 0.25}
@@ -18,6 +18,8 @@ def rexpr(d):
     op = random.choice(["+", "-", "*", "/"])
     return f"({rexpr(d-1)} {op} {rexpr(d-1)})"
 def pexpr(d):
+    if random.random() < 0.15:
+        return f"{rexpr(1)} {random.choice(['<','<='])} {rexpr(1)} {random.choice(['<','>'])} {rexpr(1)}"
     if d == 0 or random.random() < 0.4:
         return f"{rexpr(1)} {random.choice(['<','<=','>','>=','==','!='])} {rexpr(1)}"
     k = random.choice(["and", "or", "implies", "not"])
@@ -50,12 +52,11 @@ for i in range(60):
     lines.append(f"theorem conf_p{i} (x y z : ℝ) (hx : x = 3) (hy : y = -1.5) (hz : z = 0.25) : "
                  f"({to_lean_expr(e)}) ↔ {'True' if val else 'False'} := by norm_num [hx, hy, hz] <;> aesop")
     n += 1
-open("/tmp/conformance.lean", "w").write("\n".join(lines) + "\n")
-env = dict(os.environ, PATH=os.path.expanduser("~/.elan/bin") + ":" + os.environ["PATH"])
-r = subprocess.run(["lake", "env", "lean", "/tmp/conformance.lean"],
-                   cwd=os.path.join(REPO,"core/proof-verifier/lean-project"),
-                   capture_output=True, text=True, env=env, timeout=300)
-errs = [l for l in (r.stdout + r.stderr).splitlines() if "error" in l]
-print(f"{n} random expressions; lean exit={r.returncode}; errors={len(errs)}")
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "conformance.lean")
+    with open(path, "w", encoding="utf-8") as f: f.write("\n".join(lines) + "\n")
+    ok, out = lean_check(path)
+errs = [l for l in out.splitlines() if "error" in l]
+print(f"{n} random expressions; lean {'ok' if ok else 'FAILED'}; errors={len(errs)}")
 for e in errs[:5]: print(e)
-sys.exit(0 if r.returncode == 0 else 1)
+sys.exit(0 if ok else 1)

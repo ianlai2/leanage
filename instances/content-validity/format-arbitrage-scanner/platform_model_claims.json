@@ -2,7 +2,7 @@
  "claims": [
   {
    "conclusion": "0.50 + 0.20 + 0.10 + 0.10 + 0.05 + 0.05 == 1",
-   "id": "platform_weights_sum",
+   "expect": {"logic": "proved", "decision_ready": true}, "id": "platform_weights_sum",
    "premises": [
     {
      "expr": "0.50 + 0.20 + 0.10 + 0.10 + 0.05 + 0.05 == 1",
@@ -15,7 +15,7 @@
   },
   {
    "conclusion": "0.50*payout + 0.20*evidence + 0.10*gap + 0.10*scale + 0.05*access + 0.05*speed >= 0 and 0.50*payout + 0.20*evidence + 0.10*gap + 0.10*scale + 0.05*access + 0.05*speed <= 10",
-   "id": "platform_score_bounded",
+   "expect": {"logic": "proved", "decision_ready": false}, "id": "platform_score_bounded",
    "premises": [
     {
      "expr": "payout >= 0 and payout <= 10 and evidence >= 0 and evidence <= 10 and gap >= 0 and gap <= 10 and scale >= 0 and scale <= 10 and access >= 0 and access <= 10 and speed >= 0 and speed <= 10",
@@ -36,7 +36,7 @@
   },
   {
    "conclusion": "0.50*p2 + 0.20*evidence + 0.10*gap + 0.10*scale + 0.05*access + 0.05*speed > 0.50*p1 + 0.20*evidence + 0.10*gap + 0.10*scale + 0.05*access + 0.05*speed",
-   "id": "payout_dominance",
+   "expect": {"logic": "proved", "decision_ready": false}, "id": "payout_dominance",
    "premises": [
     {
      "expr": "p2 > p1",
@@ -58,7 +58,7 @@
   },
   {
    "conclusion": "0.50*pa + 0.20*ea + 0.10*ga + 0.10*sa + 0.05*aa + 0.05*va > 0.50*pb + 0.20*eb + 0.10*gb + 0.10*sb + 0.05*ab + 0.05*vb",
-   "id": "component_dominance",
+   "expect": {"logic": "proved", "decision_ready": false}, "id": "component_dominance",
    "premises": [
     {
      "expr": "pa > pb and ea >= eb and ga >= gb and sa >= sb and aa >= ab and va >= vb",
@@ -85,7 +85,7 @@
   },
   {
    "conclusion": "0.50*pa + 0.20*ea > 0.50*pb + 0.20*eb",
-   "id": "evidence_updates_ranking",
+   "expect": {"logic": "proved", "decision_ready": false}, "id": "evidence_updates_ranking",
    "premises": [
     {
      "expr": "pa - pb > 4 and ea >= 0 and ea <= 10 and eb >= 0 and eb <= 10",
@@ -104,7 +104,7 @@
   },
   {
    "conclusion": "s1 * s1 > s1 * s2",
-   "id": "share_concentration",
+   "expect": {"logic": "proved", "decision_ready": false}, "id": "share_concentration",
    "premises": [
     {
      "expr": "s1 > s2 and s2 > 0",
@@ -121,7 +121,7 @@
   },
   {
    "conclusion": "0.50*9.5 + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*7.5 + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5",
-   "id": "youtube_top_given_priors",
+   "expect": {"logic": "proved", "decision_ready": true}, "id": "youtube_top_given_priors",
    "premises": [
     {
      "id": "seed",
@@ -135,7 +135,7 @@
   },
   {
    "conclusion": "0.50*payout_yt + 0.20*5 + 0.10*6 + 0.10*10 + 0.05*7 + 0.05*5 > 0.50*payout_fb + 0.20*5 + 0.10*8 + 0.10*8 + 0.05*5 + 0.05*5",
-   "id": "ranking_robust_to_priors",
+   "expect": {"logic": "not_entailed", "decision_ready": false}, "id": "ranking_robust_to_priors",
    "premises": [
     {
      "expr": "payout_yt >= 0 and payout_yt <= 10 and payout_fb >= 0 and payout_fb <= 10",
